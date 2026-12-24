@@ -9,7 +9,7 @@
 - `docs/instructions/` — 段階ごとの指示書。作業の範囲はこの指示書で決まる。
 - `docs/dev/` — 領域ごとの約束事。
 - `src/data/` — 品物・料理・マス・カード・ルール本文の数値(型付きのデータ)。
-- `src/game/` — ゲームロジック(段階2から。いまは空)。
+- `src/game/` — ゲームロジック(純粋関数)。カードの効果は未実装(段階3)。
 - `src/ui/` — 画面(いまは題名だけ)。
 - `tests/` — Vitest のテスト。
 - `sim/` — シミュレーション(いまは空)。
@@ -19,7 +19,9 @@
 - `npm ci` — 依存パッケージを入れる(Node.js 22 以上)。
 - `npm run dev` — 開発用サーバーを起動する。
 - `npm run typecheck` — 型検査。
-- `npm test` — テスト。
+- `npm test` — テスト。ロジックはデータの写しで検査する。
+- `npm run test:live` — 同じ検査を、いまのデータで行う。
+- `npm run fixtures` — データの写しを取り直す(データの形を変えたとき)。
 - `npm run build` — ビルド(出力は `dist/`)。
 
 CI(`.github/workflows/ci.yml`)は、push のたびに型検査・テスト・ビルドを行う。
@@ -29,6 +31,7 @@ CI(`.github/workflows/ci.yml`)は、push のたびに型検査・テスト・ビ
 - `rules.md` を変更しない。数値とカードの内容を調整しない。気づいた点は報告する。
 - ルールに書かれていない点のうち、合法手・得点・勝敗に影響するものは、推測で補わずに報告する。
 - 品物・料理・マス・カードのキーを変えない(対局の記録に残るため)。
+- 選択肢 ID の付け方と、乱数の消費順を変えない(対局の再現に関わるため)。
 - 調整の対象になりうる数値を、`src/data/` の外に直接書かない。
 - `src/game/` は純粋関数だけにし、`src/ui/` を import しない。`Math.random()` と現在時刻を使わない。
 - コメントと文書は日本語の「である調」で書く。
@@ -37,5 +40,5 @@ CI(`.github/workflows/ci.yml`)は、push のたびに型検査・テスト・ビ
 
 - どの作業でも: 対象の指示書、`decisions.md` の「現在の段階」と「実装上の判断」
 - データ: `docs/dev/data.md`、`rules.md` の2章・6章・7章・13章・15章・16章
-- ゲームロジック: `docs/dev/data.md`、`rules.md` の2〜14章と16章
-- カードの効果: `docs/dev/data.md`、`rules.md` の9章・15章、`decisions.md` の未決点
+- ゲームロジック: `docs/dev/game-logic.md`、`docs/dev/data.md`、`rules.md` の2〜14章と16章
+- カードの効果: `docs/dev/game-logic.md`、`docs/dev/data.md`、`rules.md` の9章・15章、`decisions.md` の未決点

@@ -1,0 +1,186 @@
+// ゲームロジックの型(rules.md v0.2 3章)。GameState は JSON に直列化できる形に保つ。
+import type {
+  CardKey,
+  DishFilter,
+  DishKey,
+  Effect,
+  GameData,
+  GoodKey,
+  MarketKey,
+  PlayerCount,
+  SpaceKey,
+} from '../data';
+
+export type GameConfig = {
+  players: PlayerCount;
+  /** 検査と検証のための固定。省いた項目は無作為に決める。 */
+  fixed?: {
+    startPlayer?: number;
+    /** 初期定番(古い順)。hands と必ず一緒に指定する。 */
+    staples?: CardKey[];
+    /** 席ごとの手札 */
+    hands?: CardKey[][];
+  };
+};
+
+export type Phase = 'setup' | 'round_start' | 'work' | 'meal' | 'cleanup' | 'ended';
+
+/** 場の秘伝。dish は「看板料理」に記した料理(段階3で使う)。 */
+export type SecretInPlay = { card: CardKey; flavor: number; dish: DishKey | null };
+export type SpecialtyInPlay = { card: CardKey; dish: DishKey | null };
+/** 定番棚の定番。founder は元祖の席。準備で置いた定番は null。 */
+export type StapleOnShelf = { card: CardKey; founder: number | null; dish: DishKey | null };
+
+export type PlayerState = {
+  coins: number;
+  reputation: number;
+  goods: Record<GoodKey, number>;
+  dishes: Record<DishKey, number>;
+  /** 奉公人の数(次のラウンドから加わる分を含まない) */
+  workers: number;
+  unplaced: number;
+  /** 次のラウンドから加わる奉公人の数 */
+  joining: number;
+  seats: number;
+  stoves: number;
+  hand: CardKey[];
+  /** 準備で選ばなかったカード。本人だけが知っている。 */
+  rejected: CardKey[];
+  secrets: SecretInPlay[];
+  specialties: SpecialtyInPlay[];
+  /** これまでに名物として出した枚数 */
+  specialtiesPlayed: number;
+  /** 常連の記録 */
+  regulars: Record<DishKey, number>;
+  /** このラウンドに迎えた客の数 */
+  served: number;
+  /** このラウンドに自分の厨房に置いたか */
+  kitchenUsed: boolean;
+  /** このラウンドの節季の支払いを終えたか */
+  mealDone: boolean;
+};
+
+export type TownSpaceKey = Exclude<SpaceKey, 'kitchen'>;
+
+export type Option = { id: string } & (
+  | { kind: 'remove_card'; card: CardKey }
+  | { kind: 'place'; space: SpaceKey; build: 'seat' | 'stove' | null }
+  | { kind: 'good'; good: GoodKey | null }
+  | { kind: 'learn'; card: CardKey | null; as: 'secret' | 'specialty'; teach: CardKey | null }
+  | { kind: 'cook'; dish: DishKey | null }
+  | { kind: 'serve'; dish: DishKey; order: DishKey }
+  | { kind: 'serve'; dish: null; order: null }
+  | { kind: 'meal'; pay: 'dishes'; items: DishKey[] }
+  | { kind: 'meal'; pay: 'foods'; items: GoodKey[] }
+  | { kind: 'meal'; pay: null; items: [] }
+);
+export type OptionKind = Option['kind'];
+
+export type Pending = { player: number; kind: OptionKind; options: Option[] };
+
+/** 増減の理由。マスのキーは、そのマスの費用または効果を表す。 */
+export type Reason = SpaceKey | 'cook' | 'serve' | 'learn' | 'founder' | 'meal';
+
+export type GameEvent = { visibleTo: 'all' | number } & (
+  | { type: 'round_started'; round: number }
+  | { type: 'phase_started'; phase: Phase }
+  | { type: 'turn_started'; seat: number }
+  | { type: 'space_opened'; space: SpaceKey }
+  | { type: 'workers_joined'; seat: number; count: number }
+  | { type: 'pile_added'; market: MarketKey; amount: number }
+  | { type: 'customers_added'; orders: DishKey[] }
+  | { type: 'customers_discarded'; orders: DishKey[] }
+  | { type: 'customer_deck_reshuffled'; count: number }
+  | { type: 'card_removed'; seat: number; card: CardKey }
+  | { type: 'worker_placed'; seat: number; space: SpaceKey }
+  | { type: 'goods_changed'; seat: number; good: GoodKey; delta: number; reason: Reason }
+  | { type: 'coins_changed'; seat: number; delta: number; reason: Reason }
+  | { type: 'reputation_changed'; seat: number; delta: number; reason: Reason }
+  | { type: 'seat_added'; seat: number }
+  | { type: 'stove_added'; seat: number }
+  | { type: 'worker_hired'; seat: number }
+  | { type: 'dish_cooked'; seat: number; dish: DishKey; at: SpaceKey }
+  | { type: 'customer_served'; seat: number; dish: DishKey; order: DishKey; at: SpaceKey }
+  | { type: 'card_learned'; seat: number; card: CardKey; as: 'secret' | 'specialty' }
+  | { type: 'secret_taught'; seat: number; card: CardKey }
+  | { type: 'became_staple'; card: CardKey; founder: number | null }
+  | { type: 'staple_retired'; card: CardKey }
+  | { type: 'meal_paid'; seat: number; pay: 'dishes' | 'foods'; items: (DishKey | GoodKey)[] }
+  | { type: 'meal_unpaid'; seat: number; count: number }
+  | { type: 'dishes_discarded'; seat: number; dishes: DishKey[] }
+  | { type: 'fish_discarded'; seat: number; count: number }
+  | { type: 'start_player_changed'; seat: number }
+  | { type: 'shelf_slots_changed'; slots: number }
+  /** 候補が1つしかないので、選択待ちを立てずに進めた */
+  | { type: 'auto_chosen'; seat: number; optionId: string }
+  | { type: 'game_ended' }
+);
+
+/** 出来事の本体(見せてよい範囲を除いた部分) */
+export type EventBody = GameEvent extends infer E
+  ? E extends GameEvent
+    ? Omit<E, 'visibleTo'>
+    : never
+  : never;
+
+/**
+ * これから行う処理。先頭から順に行い、選択が要るものは、選び終わるまで先頭に残る。
+ * タスクは書き換えず、置き換える(前の state と共有しているため)。
+ */
+export type Task =
+  | { type: 'remove_card'; seat: number; left: number }
+  | { type: 'start_round' }
+  /** 直前に手番を行った席の次から、未配置の奉公人がいる席を探す。null はスタートプレイヤーから。 */
+  | { type: 'next_turn'; after: number | null }
+  | { type: 'take_turn'; seat: number }
+  | { type: 'effect'; seat: number; space: SpaceKey; effect: Effect }
+  | {
+      type: 'pick_goods';
+      seat: number;
+      reason: SpaceKey;
+      min: number;
+      max: number;
+      maxSame: number | null;
+      picked: GoodKey[];
+    }
+  | { type: 'learn'; seat: number; cost: number; optional: boolean }
+  | { type: 'become_staple'; card: CardKey; founder: number; dish: DishKey | null }
+  | { type: 'enter_secret'; seat: number; card: CardKey }
+  | { type: 'cook'; seat: number; made: number }
+  | { type: 'cook_one'; seat: number; space: SpaceKey; filter: DishFilter }
+  | { type: 'serve'; seat: number }
+  | { type: 'serve_one'; seat: number; space: SpaceKey }
+  | { type: 'start_meal' }
+  | { type: 'meal'; seat: number; remaining: number }
+  | { type: 'cleanup' };
+
+export type GameState = {
+  /** この対局のデータ。対局中は変わらず、写しも作らない。 */
+  data: GameData;
+  playerCount: PlayerCount;
+  /** 擬似乱数の内部状態 */
+  rng: [number, number, number, number];
+  round: number;
+  phase: Phase;
+  startPlayer: number;
+  piles: Record<MarketKey, number>;
+  /** 町の各マスにいる奉公人の持ち主(置いた順) */
+  placed: Record<TownSpaceKey, number[]>;
+  /** 客列。客カードは注文だけで区別する。 */
+  customerRow: DishKey[];
+  /** 客の山札。末尾がいちばん上。 */
+  customerDeck: DishKey[];
+  customerDiscard: DishKey[];
+  /** 定番棚(古い順) */
+  shelf: StapleOnShelf[];
+  shelfSlots: number;
+  /** 廃れたカード */
+  retired: CardKey[];
+  /** 配られなかったカード。誰も知らない。 */
+  undealt: CardKey[];
+  players: PlayerState[];
+  tasks: Task[];
+  pending: Pending | null;
+  /** 直前の createGame または applyMove で起きた出来事 */
+  events: GameEvent[];
+};

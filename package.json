@@ -10,6 +10,8 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:live": "vitest run --mode live",
+    "fixtures": "node tests/fixtures/data/update.mjs",
     "build": "vite build"
   },
   "dependencies": {
