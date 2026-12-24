@@ -6,6 +6,6 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   test: {
-    include: ['tests/**/*.test.ts'],
+    include: ['tests/**/*.test.ts', 'sim/**/*.test.ts'],
   },
 });

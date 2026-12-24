@@ -1,0 +1,2579 @@
+{
+  "goods": {
+    "rice": {
+      "key": "rice",
+      "name": "米",
+      "isFood": true
+    },
+    "bean": {
+      "key": "bean",
+      "name": "豆",
+      "isFood": true
+    },
+    "flour": {
+      "key": "flour",
+      "name": "粉",
+      "isFood": true
+    },
+    "greens": {
+      "key": "greens",
+      "name": "菜",
+      "isFood": true
+    },
+    "fish": {
+      "key": "fish",
+      "name": "魚",
+      "isFood": true
+    },
+    "wood": {
+      "key": "wood",
+      "name": "薪",
+      "isFood": false
+    }
+  },
+  "dishes": {
+    "onigiri": {
+      "key": "onigiri",
+      "name": "握り飯",
+      "ingredients": {
+        "rice": 1
+      },
+      "coins": 3,
+      "reputation": 0,
+      "categories": [
+        "small"
+      ],
+      "customerCards": 7
+    },
+    "hiyayakko": {
+      "key": "hiyayakko",
+      "name": "冷奴",
+      "ingredients": {
+        "bean": 1
+      },
+      "coins": 3,
+      "reputation": 0,
+      "categories": [
+        "small"
+      ],
+      "customerCards": 7
+    },
+    "dango": {
+      "key": "dango",
+      "name": "団子",
+      "ingredients": {
+        "flour": 1
+      },
+      "coins": 3,
+      "reputation": 0,
+      "categories": [
+        "small"
+      ],
+      "customerCards": 7
+    },
+    "nimono": {
+      "key": "nimono",
+      "name": "煮物",
+      "ingredients": {
+        "greens": 1,
+        "wood": 1
+      },
+      "coins": 5,
+      "reputation": 0,
+      "categories": [],
+      "customerCards": 6
+    },
+    "yakizakana": {
+      "key": "yakizakana",
+      "name": "焼き魚",
+      "ingredients": {
+        "fish": 1,
+        "wood": 1
+      },
+      "coins": 6,
+      "reputation": 0,
+      "categories": [
+        "fish"
+      ],
+      "customerCards": 6
+    },
+    "sushi": {
+      "key": "sushi",
+      "name": "寿司",
+      "ingredients": {
+        "rice": 1,
+        "fish": 1
+      },
+      "coins": 4,
+      "reputation": 1,
+      "categories": [
+        "fish",
+        "renown"
+      ],
+      "customerCards": 5
+    },
+    "tempura": {
+      "key": "tempura",
+      "name": "天ぷら",
+      "ingredients": {
+        "flour": 1,
+        "greens": 1,
+        "wood": 1
+      },
+      "coins": 5,
+      "reputation": 1,
+      "categories": [
+        "renown"
+      ],
+      "customerCards": 5
+    },
+    "nabe": {
+      "key": "nabe",
+      "name": "鍋",
+      "ingredients": {
+        "fish": 1,
+        "greens": 1,
+        "bean": 1,
+        "wood": 1
+      },
+      "coins": 6,
+      "reputation": 2,
+      "categories": [
+        "fish",
+        "renown"
+      ],
+      "customerCards": 5
+    }
+  },
+  "spaces": {
+    "rice_market": {
+      "key": "rice_market",
+      "name": "米問屋",
+      "group": "town",
+      "capacity": "one",
+      "opensAtRound": 1,
+      "marketGood": "rice",
+      "cost": [],
+      "blocks": [],
+      "effects": [
+        {
+          "type": "gain_market_pile"
+        }
+      ]
+    },
+    "bean_market": {
+      "key": "bean_market",
+      "name": "豆屋",
+      "group": "town",
+      "capacity": "one",
+      "opensAtRound": 1,
+      "marketGood": "bean",
+      "cost": [],
+      "blocks": [],
+      "effects": [
+        {
+          "type": "gain_market_pile"
+        }
+      ]
+    },
+    "flour_market": {
+      "key": "flour_market",
+      "name": "粉屋",
+      "group": "town",
+      "capacity": "one",
+      "opensAtRound": 1,
+      "marketGood": "flour",
+      "cost": [],
+      "blocks": [],
+      "effects": [
+        {
+          "type": "gain_market_pile"
+        }
+      ]
+    },
+    "greens_market": {
+      "key": "greens_market",
+      "name": "青物市",
+      "group": "town",
+      "capacity": "one",
+      "opensAtRound": 1,
+      "marketGood": "greens",
+      "cost": [],
+      "blocks": [],
+      "effects": [
+        {
+          "type": "gain_market_pile"
+        }
+      ]
+    },
+    "fish_market": {
+      "key": "fish_market",
+      "name": "魚河岸",
+      "group": "town",
+      "capacity": "one",
+      "opensAtRound": 1,
+      "marketGood": "fish",
+      "cost": [],
+      "blocks": [],
+      "effects": [
+        {
+          "type": "gain_market_pile"
+        }
+      ]
+    },
+    "wood_market": {
+      "key": "wood_market",
+      "name": "薪屋",
+      "group": "town",
+      "capacity": "one",
+      "opensAtRound": 1,
+      "marketGood": "wood",
+      "cost": [],
+      "blocks": [],
+      "effects": [
+        {
+          "type": "gain_market_pile"
+        }
+      ]
+    },
+    "carpenter": {
+      "key": "carpenter",
+      "name": "大工",
+      "group": "town",
+      "capacity": "one",
+      "opensAtRound": 1,
+      "marketGood": null,
+      "cost": [
+        {
+          "type": "coins",
+          "amount": {
+            "rule": "carpenterCost"
+          },
+          "to": "supply"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "cannot_pay_cost"
+        },
+        {
+          "type": "seats_and_stoves_full"
+        }
+      ],
+      "effects": [
+        {
+          "type": "choose_one",
+          "options": [
+            [
+              {
+                "type": "add_seat",
+                "amount": 1
+              }
+            ],
+            [
+              {
+                "type": "add_stove",
+                "amount": 1
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    "agency": {
+      "key": "agency",
+      "name": "口入れ屋",
+      "group": "town",
+      "capacity": "one",
+      "opensAtRound": 1,
+      "marketGood": null,
+      "cost": [
+        {
+          "type": "coins",
+          "amount": {
+            "rule": "agencyCost"
+          },
+          "to": "supply"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "cannot_pay_cost"
+        },
+        {
+          "type": "hired_at_least_seats"
+        },
+        {
+          "type": "hired_at_max"
+        }
+      ],
+      "effects": [
+        {
+          "type": "hire",
+          "amount": 1
+        }
+      ]
+    },
+    "master": {
+      "key": "master",
+      "name": "師匠の家",
+      "group": "town",
+      "capacity": "one",
+      "opensAtRound": 1,
+      "marketGood": null,
+      "cost": [],
+      "blocks": [
+        {
+          "type": "hand_empty"
+        }
+      ],
+      "effects": [
+        {
+          "type": "learn_card",
+          "cost": {
+            "rule": "masterLearnCost"
+          },
+          "optional": false
+        }
+      ]
+    },
+    "rooster": {
+      "key": "rooster",
+      "name": "一番鶏",
+      "group": "town",
+      "capacity": "one",
+      "opensAtRound": 1,
+      "marketGood": null,
+      "cost": [],
+      "blocks": [],
+      "effects": [
+        {
+          "type": "claim_start_player"
+        },
+        {
+          "type": "learn_card",
+          "cost": {
+            "rule": "roosterLearnCost"
+          },
+          "optional": true
+        }
+      ]
+    },
+    "peddler": {
+      "key": "peddler",
+      "name": "行商",
+      "group": "town",
+      "capacity": "any",
+      "opensAtRound": 1,
+      "marketGood": null,
+      "cost": [
+        {
+          "type": "coins",
+          "amount": {
+            "rule": "peddlerCost"
+          },
+          "to": "supply"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "cannot_pay_cost"
+        }
+      ],
+      "effects": [
+        {
+          "type": "gain_goods",
+          "good": {
+            "by": "choice"
+          },
+          "min": 1,
+          "max": {
+            "rule": "peddlerMaxGoods"
+          }
+        }
+      ]
+    },
+    "dishwash": {
+      "key": "dishwash",
+      "name": "皿洗い",
+      "group": "town",
+      "capacity": "any",
+      "opensAtRound": 1,
+      "marketGood": null,
+      "cost": [],
+      "blocks": [],
+      "effects": [
+        {
+          "type": "gain_coins",
+          "amount": {
+            "rule": "dishwashCoins"
+          }
+        }
+      ]
+    },
+    "broker": {
+      "key": "broker",
+      "name": "仲買",
+      "group": "season",
+      "capacity": "one",
+      "opensAtRound": 5,
+      "marketGood": null,
+      "cost": [],
+      "blocks": [],
+      "effects": [
+        {
+          "type": "gain_goods",
+          "good": {
+            "by": "choice"
+          },
+          "min": 1,
+          "max": {
+            "rule": "brokerMaxGoods"
+          }
+        }
+      ]
+    },
+    "plasterer": {
+      "key": "plasterer",
+      "name": "左官",
+      "group": "season",
+      "capacity": "one",
+      "opensAtRound": 5,
+      "marketGood": null,
+      "cost": [
+        {
+          "type": "coins",
+          "amount": {
+            "rule": "carpenterCost"
+          },
+          "to": "supply"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "cannot_pay_cost"
+        },
+        {
+          "type": "seats_and_stoves_full"
+        }
+      ],
+      "effects": [
+        {
+          "type": "choose_one",
+          "options": [
+            [
+              {
+                "type": "add_seat",
+                "amount": 1
+              }
+            ],
+            [
+              {
+                "type": "add_stove",
+                "amount": 1
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    "big_market": {
+      "key": "big_market",
+      "name": "大市",
+      "group": "season",
+      "capacity": "one",
+      "opensAtRound": 8,
+      "marketGood": null,
+      "cost": [],
+      "blocks": [],
+      "effects": [
+        {
+          "type": "gain_goods",
+          "good": {
+            "by": "choice"
+          },
+          "min": 1,
+          "max": {
+            "rule": "bigMarketMaxGoods"
+          },
+          "maxSameGood": {
+            "rule": "bigMarketMaxSameGood"
+          }
+        }
+      ]
+    },
+    "catering": {
+      "key": "catering",
+      "name": "仕出し",
+      "group": "season",
+      "capacity": "one",
+      "opensAtRound": 8,
+      "marketGood": null,
+      "cost": [],
+      "blocks": [
+        {
+          "type": "no_cookable_dish"
+        }
+      ],
+      "effects": [
+        {
+          "type": "cook_dish",
+          "dish": {
+            "by": "any"
+          },
+          "payIngredients": true
+        },
+        {
+          "type": "serve_dish",
+          "dish": "held",
+          "optional": true,
+          "ignoreSeats": true,
+          "countsAsServed": false
+        }
+      ]
+    },
+    "festival": {
+      "key": "festival",
+      "name": "祭り",
+      "group": "season",
+      "capacity": "one",
+      "opensAtRound": 11,
+      "marketGood": null,
+      "cost": [
+        {
+          "type": "coins",
+          "amount": {
+            "rule": "festivalCost"
+          },
+          "to": "supply"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "cannot_pay_cost"
+        }
+      ],
+      "effects": [
+        {
+          "type": "gain_reputation",
+          "amount": {
+            "rule": "festivalReputation"
+          }
+        }
+      ]
+    },
+    "kitchen": {
+      "key": "kitchen",
+      "name": "自分の厨房",
+      "group": "kitchen",
+      "capacity": "own",
+      "opensAtRound": 1,
+      "marketGood": null,
+      "cost": [],
+      "blocks": [],
+      "effects": [
+        {
+          "type": "cook"
+        }
+      ]
+    }
+  },
+  "cards": {
+    "mekiki": {
+      "key": "mekiki",
+      "no": 1,
+      "name": "目利き",
+      "uses": 4,
+      "timing": "market",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "gain_goods",
+            "good": {
+              "by": "placed_market"
+            },
+            "min": 2,
+            "max": 2
+          }
+        ],
+        "text": "いま置いた市場の品物を2個得る(溜まりとは別に得る)。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "market",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "gain_goods",
+            "good": {
+              "by": "placed_market"
+            },
+            "min": 1,
+            "max": 1
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、市場に置いたとき、その市場の品物を1個得る(溜まりとは別に得る)。"
+      }
+    },
+    "futamata": {
+      "key": "futamata",
+      "no": 2,
+      "name": "二股",
+      "uses": 4,
+      "timing": "market",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "take_from_other_market",
+            "min": 1,
+            "max": 2
+          }
+        ],
+        "text": "いま置いた市場とは別の市場を1つ選び、その溜まりから品物を1以上2まで得る。溜まりが0の市場は選べない。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "market",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "take_from_other_market",
+            "min": 1,
+            "max": 1
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、市場に置いたとき、別の市場を1つ選び、その溜まりから品物を1個得てよい。溜まりが0の市場は選べない。"
+      }
+    },
+    "ainori": {
+      "key": "ainori",
+      "no": 3,
+      "name": "相乗り",
+      "uses": 3,
+      "timing": "place",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "allow_occupied_space",
+            "marketGoods": 2
+          }
+        ],
+        "text": "他のプレイヤーの奉公人がいる「1人まで」のマスに置ける。そのマスが市場のときは、溜まりを得る代わりに、その市場の品物を2個得る。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "place",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [
+          {
+            "type": "coins",
+            "amount": 1,
+            "to": "first_placer"
+          }
+        ],
+        "effects": [
+          {
+            "type": "allow_occupied_space",
+            "marketGoods": 1
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、他のプレイヤーの奉公人がいる「1人まで」のマスに、そのマスへ最初に置いたプレイヤーに金1を払えば置ける。そのマスが市場のときは、溜まりを得る代わりに、その市場の品物を1個得る。"
+      }
+    },
+    "gyosho_no_najimi": {
+      "key": "gyosho_no_najimi",
+      "no": 4,
+      "name": "行商の馴染み",
+      "uses": 3,
+      "timing": "peddler",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "change_space_cost",
+            "spaces": [
+              "peddler"
+            ],
+            "change": {
+              "op": "waive"
+            }
+          },
+          {
+            "type": "set_goods_limit",
+            "space": "peddler",
+            "max": 5
+          }
+        ],
+        "text": "行商の金を払わない。得られる品物の上限を5にする。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "peddler",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "set_goods_limit",
+            "space": "peddler",
+            "max": 4
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、行商で得られる品物の上限を4にする。"
+      }
+    },
+    "himuro": {
+      "key": "himuro",
+      "no": 5,
+      "name": "氷室",
+      "uses": 3,
+      "timing": "cleanup",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "keep_fish",
+            "min": 0,
+            "max": "all"
+          },
+          {
+            "type": "gain_goods",
+            "good": {
+              "by": "fixed",
+              "good": "fish"
+            },
+            "min": 1,
+            "max": 1
+          }
+        ],
+        "text": "自分の魚をすべて持ち越す(片付けの手順3で捨てない)。さらに魚を1個得る。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "cleanup",
+        "limit": null,
+        "optional": true,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "keep_fish",
+            "min": 0,
+            "max": 2
+          }
+        ],
+        "text": "各プレイヤーは片付けの手順1で、自分の魚を2個まで選んで持ち越せる。"
+      }
+    },
+    "hatsumono": {
+      "key": "hatsumono",
+      "no": 6,
+      "name": "初物",
+      "uses": 4,
+      "timing": "round_start",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "gain_goods",
+            "good": {
+              "by": "choice"
+            },
+            "min": 2,
+            "max": 2
+          }
+        ],
+        "text": "好きな品物を2個得る。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "round_start",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "gain_goods",
+            "good": {
+              "by": "choice"
+            },
+            "min": 1,
+            "max": 1
+          }
+        ],
+        "text": "各プレイヤーは開始フェイズの手順5で、好きな品物を1個得る。"
+      }
+    },
+    "butsubutsu_kokan": {
+      "key": "butsubutsu_kokan",
+      "no": 7,
+      "name": "物々交換",
+      "uses": 4,
+      "timing": "turn_start",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "gain_goods",
+            "good": {
+              "by": "choice"
+            },
+            "min": 1,
+            "max": 1
+          },
+          {
+            "type": "exchange_goods",
+            "min": 0,
+            "max": 2
+          }
+        ],
+        "text": "好きな品物を1個得る。続けて、自分の品物を2個まで払い、払った数と同じ数の好きな品物を得てよい。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "turn_start",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "exchange_goods",
+            "min": 1,
+            "max": 1
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、手番開始に、自分の品物を1個払って好きな品物を1個得てよい。"
+      }
+    },
+    "dandori": {
+      "key": "dandori",
+      "no": 8,
+      "name": "段取り",
+      "uses": 3,
+      "timing": "before_cook",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "resolve_space",
+            "spaces": [
+              "peddler"
+            ]
+          }
+        ],
+        "text": "行商の効果を1回解決する(金は払う。奉公人は置かない)。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "before_cook",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [
+          {
+            "type": "coins",
+            "amount": 1,
+            "to": "supply"
+          }
+        ],
+        "effects": [
+          {
+            "type": "gain_goods",
+            "good": {
+              "by": "choice"
+            },
+            "min": 1,
+            "max": 1
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、調理の作る前に、金1を払って好きな品物を1個得てよい。"
+      }
+    },
+    "yonetsu": {
+      "key": "yonetsu",
+      "no": 9,
+      "name": "余熱",
+      "uses": 3,
+      "timing": "cook",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "waive_ingredient",
+            "good": "wood",
+            "amount": "all"
+          }
+        ],
+        "text": "この調理では、材料の薪を払わない。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "cook",
+        "limit": {
+          "per": "cook",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "waive_ingredient",
+            "good": "wood",
+            "amount": 1
+          }
+        ],
+        "text": "各プレイヤーは調理1回につき、材料の薪を1個払わなくてよい。"
+      }
+    },
+    "onabe": {
+      "key": "onabe",
+      "no": 10,
+      "name": "大鍋",
+      "uses": 2,
+      "timing": "cook",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "add_cook_limit",
+            "amount": 1
+          }
+        ],
+        "text": "この調理で選べる皿数の上限を1増やす。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "cook",
+        "limit": {
+          "per": "cook",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "cook_dish",
+            "dish": {
+              "by": "category",
+              "category": "small"
+            },
+            "payIngredients": true
+          }
+        ],
+        "text": "各プレイヤーは調理1回につき、皿数の上限とは別に、小皿を1皿作れる(材料は払う)。"
+      }
+    },
+    "daiyo": {
+      "key": "daiyo",
+      "no": 11,
+      "name": "代用",
+      "uses": 3,
+      "timing": "cook",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "substitute_food",
+            "foods": 1,
+            "payEach": 1,
+            "kinds": "other"
+          }
+        ],
+        "text": "この調理で払う材料のうち食材1個を、別の種類の食材1個で払ってよい。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "cook",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "substitute_food",
+            "foods": 1,
+            "payEach": 2,
+            "kinds": "any"
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、調理で、材料の食材1個を、食材2個(種類の組み合わせは自由)で払ってよい。"
+      }
+    },
+    "otoshi": {
+      "key": "otoshi",
+      "no": 12,
+      "name": "お通し",
+      "uses": 3,
+      "timing": "cook",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "cook_dish",
+            "dish": {
+              "by": "category",
+              "category": "small"
+            },
+            "payIngredients": false
+          }
+        ],
+        "text": "小皿を1皿、材料を払わずに、皿数の上限とは別に作る。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "cook",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "waive_dish_ingredients",
+            "dish": {
+              "by": "category",
+              "category": "small"
+            },
+            "dishes": 1
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、調理で作る小皿1皿の材料を払わなくてよい。"
+      }
+    },
+    "moritsuke": {
+      "key": "moritsuke",
+      "no": 13,
+      "name": "盛り付け",
+      "uses": 4,
+      "timing": "serve",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "add_price",
+            "dish": {
+              "by": "any"
+            },
+            "dishes": 1,
+            "coins": 2
+          }
+        ],
+        "text": "この調理で出す料理1皿の代金を2増やす。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "serve",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "add_price",
+            "dish": {
+              "by": "any"
+            },
+            "dishes": 1,
+            "coins": 1
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、調理で出す料理1皿の代金を1増やす。"
+      }
+    },
+    "aburi": {
+      "key": "aburi",
+      "no": 14,
+      "name": "炙り",
+      "uses": 4,
+      "timing": "serve",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "optional",
+            "cost": [
+              {
+                "type": "goods",
+                "good": "wood",
+                "amount": 1
+              }
+            ],
+            "effects": [
+              {
+                "type": "add_price",
+                "dish": {
+                  "by": "category",
+                  "category": "small"
+                },
+                "dishes": 1,
+                "coins": 3
+              }
+            ]
+          }
+        ],
+        "text": "小皿を1皿出すとき、薪1を払ってよい。払った場合、その1皿の代金を3増やす。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "serve",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [
+          {
+            "type": "goods",
+            "good": "wood",
+            "amount": 1
+          }
+        ],
+        "effects": [
+          {
+            "type": "add_price",
+            "dish": {
+              "by": "category",
+              "category": "small"
+            },
+            "dishes": 1,
+            "coins": 2
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、小皿を1皿出すとき、薪1を払えば、その1皿の代金を2増やす。"
+      }
+    },
+    "kokorozuke": {
+      "key": "kokorozuke",
+      "no": 15,
+      "name": "心づけ",
+      "uses": 3,
+      "timing": "after_serve",
+      "onLearn": null,
+      "secret": {
+        "conditions": [
+          {
+            "type": "served",
+            "dish": {
+              "by": "category",
+              "category": "renown"
+            },
+            "min": 1
+          }
+        ],
+        "effects": [
+          {
+            "type": "gain_coins",
+            "amount": 3
+          }
+        ],
+        "text": "この調理で評判のつく料理を1皿以上出していたら、金3を得る。出していなければ使えない。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "after_serve",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": false,
+        "conditions": [
+          {
+            "type": "served",
+            "dish": {
+              "by": "category",
+              "category": "renown"
+            },
+            "min": 1
+          }
+        ],
+        "cost": [],
+        "effects": [
+          {
+            "type": "gain_coins",
+            "amount": 1
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、評判のつく料理を1皿以上出した調理の出したあとに、金1を得る。"
+      }
+    },
+    "ikejime": {
+      "key": "ikejime",
+      "no": 16,
+      "name": "活け締め",
+      "uses": 3,
+      "timing": "after_serve",
+      "onLearn": null,
+      "secret": {
+        "conditions": [
+          {
+            "type": "served",
+            "dish": {
+              "by": "category",
+              "category": "fish"
+            },
+            "min": 1
+          }
+        ],
+        "effects": [
+          {
+            "type": "gain_coins_per_served",
+            "dish": {
+              "by": "category",
+              "category": "fish"
+            },
+            "coins": 2,
+            "maxDishes": 2
+          }
+        ],
+        "text": "この調理で出した魚料理1皿につき金2を得る(2皿まで数える)。魚料理を出していなければ使えない。"
+      },
+      "staple": {
+        "town": true,
+        "timing": "always",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "add_market_refill",
+            "space": "fish_market",
+            "amount": 1
+          }
+        ],
+        "text": "開始フェイズで魚河岸の溜まりに加える魚を、1個増やす。"
+      }
+    },
+    "shojin": {
+      "key": "shojin",
+      "no": 17,
+      "name": "精進",
+      "uses": 3,
+      "timing": "after_serve",
+      "onLearn": null,
+      "secret": {
+        "conditions": [
+          {
+            "type": "served",
+            "dish": {
+              "by": "any"
+            },
+            "min": 2
+          },
+          {
+            "type": "served",
+            "dish": {
+              "by": "category",
+              "category": "fish"
+            },
+            "max": 0
+          }
+        ],
+        "effects": [
+          {
+            "type": "gain_coins",
+            "amount": 3
+          }
+        ],
+        "text": "この調理で料理を2皿以上出し、その中に魚料理が1皿もなければ、金3を得る。条件を満たさなければ使えない。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "after_serve",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": false,
+        "conditions": [
+          {
+            "type": "served",
+            "dish": {
+              "by": "any"
+            },
+            "min": 2
+          },
+          {
+            "type": "served",
+            "dish": {
+              "by": "category",
+              "category": "fish"
+            },
+            "max": 0
+          }
+        ],
+        "cost": [],
+        "effects": [
+          {
+            "type": "gain_coins",
+            "amount": 1
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、同じ条件を満たした調理の出したあとに、金1を得る。"
+      }
+    },
+    "hakuri_tabai": {
+      "key": "hakuri_tabai",
+      "no": 18,
+      "name": "薄利多売",
+      "uses": 3,
+      "timing": "after_serve",
+      "onLearn": null,
+      "secret": {
+        "conditions": [
+          {
+            "type": "served",
+            "dish": {
+              "by": "category",
+              "category": "small"
+            },
+            "min": 1
+          }
+        ],
+        "effects": [
+          {
+            "type": "gain_coins_per_served",
+            "dish": {
+              "by": "category",
+              "category": "small"
+            },
+            "coins": 1
+          }
+        ],
+        "text": "この調理で出した小皿1皿につき金1を得る。小皿を出していなければ使えない。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "after_serve",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": false,
+        "conditions": [
+          {
+            "type": "served",
+            "dish": {
+              "by": "category",
+              "category": "small"
+            },
+            "min": 2
+          }
+        ],
+        "cost": [],
+        "effects": [
+          {
+            "type": "gain_coins",
+            "amount": 1
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、小皿を2皿以上出した調理の出したあとに、金1を得る。"
+      }
+    },
+    "kanban_ryori": {
+      "key": "kanban_ryori",
+      "no": 19,
+      "name": "看板料理",
+      "uses": 3,
+      "timing": "after_serve",
+      "onLearn": {
+        "effects": [
+          {
+            "type": "record_dish"
+          }
+        ],
+        "text": "料理の種類を1つ選び、このカードに記す。記した種類は変えられず、定番になっても引き継ぐ。"
+      },
+      "secret": {
+        "conditions": [
+          {
+            "type": "served",
+            "dish": {
+              "by": "recorded"
+            },
+            "min": 1
+          }
+        ],
+        "effects": [
+          {
+            "type": "gain_coins_per_served",
+            "dish": {
+              "by": "recorded"
+            },
+            "coins": 3,
+            "maxDishes": 2
+          }
+        ],
+        "text": "この調理で出した、記した料理1皿につき金3を得る(2皿まで数える)。記した料理を出していなければ使えない。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "after_serve",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": false,
+        "conditions": [
+          {
+            "type": "served",
+            "dish": {
+              "by": "recorded"
+            },
+            "min": 1
+          }
+        ],
+        "cost": [],
+        "effects": [
+          {
+            "type": "gain_coins",
+            "amount": 1
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、記した料理を1皿以上出した調理の出したあとに、金1を得る。"
+      }
+    },
+    "oiri": {
+      "key": "oiri",
+      "no": 20,
+      "name": "大入り",
+      "uses": 2,
+      "timing": "after_serve",
+      "onLearn": null,
+      "secret": {
+        "conditions": [
+          {
+            "type": "served",
+            "dish": {
+              "by": "any"
+            },
+            "min": 3
+          }
+        ],
+        "effects": [
+          {
+            "type": "gain_coins",
+            "amount": 4
+          }
+        ],
+        "text": "この調理で料理を3皿以上出していたら、金4を得る。出していなければ使えない。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "after_serve",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": false,
+        "conditions": [
+          {
+            "type": "served",
+            "dish": {
+              "by": "any"
+            },
+            "min": 3
+          }
+        ],
+        "cost": [],
+        "effects": [
+          {
+            "type": "gain_coins",
+            "amount": 1
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、料理を3皿以上出した調理の出したあとに、金1を得る。"
+      }
+    },
+    "aiseki": {
+      "key": "aiseki",
+      "no": 21,
+      "name": "相席",
+      "uses": 2,
+      "timing": "serve",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "ignore_seats",
+            "order": {
+              "by": "any"
+            },
+            "customers": 1,
+            "countsAsServed": true
+          }
+        ],
+        "text": "空席がなくても、客を1人迎えられる(8.2の空席の条件を無視する)。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "always",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "add_effective_seats",
+            "purpose": "serve",
+            "amount": 1
+          }
+        ],
+        "text": "客を迎える条件では、各プレイヤーの席の数を1多いものとして扱う。この効果で5を超えてよい。奉公人を雇える条件と得点計算には影響しない。"
+      }
+    },
+    "tachigui": {
+      "key": "tachigui",
+      "no": 22,
+      "name": "立ち食い",
+      "uses": 3,
+      "timing": "serve",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "ignore_seats",
+            "order": {
+              "by": "category",
+              "category": "small"
+            },
+            "customers": "all",
+            "countsAsServed": false
+          }
+        ],
+        "text": "この調理で迎える、小皿を注文した客は、空席の条件を無視して迎え、迎えた客の数に数えない。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "serve",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "ignore_seats",
+            "order": {
+              "by": "category",
+              "category": "small"
+            },
+            "customers": 1,
+            "countsAsServed": false
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、小皿を注文した客1人を、空席の条件を無視して迎えられる。その客は迎えた客の数に数えない。"
+      }
+    },
+    "omakase": {
+      "key": "omakase",
+      "no": 23,
+      "name": "おまかせ",
+      "uses": 3,
+      "timing": "serve",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "allow_other_dish",
+            "customers": 1,
+            "coins": "served_dish",
+            "reputation": 0,
+            "priceChangesApply": true
+          }
+        ],
+        "text": "客1人に、注文と違う種類の料理を出して迎えられる。代金は出した料理のものを得る。評判は得ない。常連の記録は注文の料理で数える。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "serve",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "allow_other_dish",
+            "customers": 1,
+            "coins": 2,
+            "reputation": 0,
+            "priceChangesApply": false
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、客1人に、注文と違う種類の料理を出して迎えられる。その場合、代金は金2、評判は0とし、代金を変える効果は適用しない。常連の記録は注文の料理で数える。"
+      }
+    },
+    "yoyaku": {
+      "key": "yoyaku",
+      "no": 24,
+      "name": "予約",
+      "uses": 3,
+      "timing": "turn_start",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "reserve_customer"
+          }
+        ],
+        "text": "客列の客1人に、自分の予約の札を置く。このラウンド、その客は自分しか迎えられない。すでに予約の札がある客は選べない。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "turn_start",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [
+          {
+            "type": "coins",
+            "amount": 1,
+            "to": "supply"
+          }
+        ],
+        "effects": [
+          {
+            "type": "reserve_customer"
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、手番開始に、金1を払えば同じように予約の札を置ける。"
+      }
+    },
+    "torioki": {
+      "key": "torioki",
+      "no": 25,
+      "name": "取り置き",
+      "uses": 2,
+      "timing": "cleanup",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "hold_customer",
+            "from": "row",
+            "until": "next_cleanup"
+          }
+        ],
+        "text": "客列に残っている客を1人選び、自分の前に置く。次のラウンド、その客は自分しか迎えられない(席は使う)。次のラウンドの片付けまでに迎えなければ、客の捨て札に置く。"
+      },
+      "staple": {
+        "town": true,
+        "timing": "always",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "keep_customer_row"
+          }
+        ],
+        "text": "片付けの手順4で、客列に残っている客カードを捨て札に置かない。残った客は次のラウンドも客列に残る。"
+      }
+    },
+    "hiikisuji": {
+      "key": "hiikisuji",
+      "no": 26,
+      "name": "ひいき筋",
+      "uses": 3,
+      "timing": "round_start",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "hold_customer",
+            "from": "deck",
+            "until": "this_cleanup"
+          }
+        ],
+        "text": "客の山札から1枚めくり、自分の前に置く。その客は自分しか迎えられない(席は使う)。このラウンドの片付けまでに迎えなければ、客の捨て札に置く。"
+      },
+      "staple": {
+        "town": true,
+        "timing": "always",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "add_customer_refill",
+            "amount": 1
+          }
+        ],
+        "text": "開始フェイズで客列に加える客カードを、1枚増やす。"
+      }
+    },
+    "hikifuda": {
+      "key": "hikifuda",
+      "no": 27,
+      "name": "引き札",
+      "uses": 4,
+      "timing": "round_start",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "peek_customers",
+            "look": 3,
+            "maxToRow": 1
+          }
+        ],
+        "text": "客の山札の上から3枚を自分だけが見る。そのうち1枚を選んで客列に加えてよい。残りを好きな順番で山札の上に戻す。"
+      },
+      "staple": {
+        "town": true,
+        "timing": "always",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "reveal_tomorrow_customers",
+            "amount": 2
+          }
+        ],
+        "text": "開始フェイズの手順4のあとに、客の山札から2枚をめくり、明日の客として公開する。明日の客は客列に含めず、迎えられない。"
+      }
+    },
+    "orizume": {
+      "key": "orizume",
+      "no": 28,
+      "name": "折詰",
+      "uses": 3,
+      "timing": "after_serve",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "sell_dish",
+            "coins": "dish_price"
+          }
+        ],
+        "text": "持っている料理を1皿選んで捨て、その料理の代金を得る。評判は得ない。客も席も要らず、常連の記録は増やさない。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "after_serve",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "sell_dish",
+            "coins": 2
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、出したあとに、持っている料理を1皿捨てて金2を得てよい。"
+      }
+    },
+    "yatai": {
+      "key": "yatai",
+      "no": 29,
+      "name": "屋台",
+      "uses": 3,
+      "timing": "turn_start",
+      "onLearn": null,
+      "secret": {
+        "conditions": [
+          {
+            "type": "can_cook_and_serve",
+            "dish": {
+              "by": "not_category",
+              "category": "renown"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "type": "cook_dish",
+            "dish": {
+              "by": "not_category",
+              "category": "renown"
+            },
+            "payIngredients": true
+          },
+          {
+            "type": "serve_dish",
+            "dish": "just_cooked",
+            "optional": false,
+            "ignoreSeats": true,
+            "countsAsServed": false
+          }
+        ],
+        "text": "評判のつかない料理を1皿、材料を払って作り、すぐに客に出す。この客は空席の条件を無視して迎え、迎えた客の数に数えない。材料を払えて、注文の合う客を迎えられる料理が1つもないときは使えない。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "turn_start",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "serve_dish",
+            "dish": "held",
+            "optional": false,
+            "ignoreSeats": true,
+            "countsAsServed": false
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、手番開始に、持っている料理を1皿、客に出してよい。この客は空席の条件を無視して迎え、迎えた客の数に数えない。"
+      }
+    },
+    "tsukurioki": {
+      "key": "tsukurioki",
+      "no": 30,
+      "name": "作り置き",
+      "uses": 4,
+      "timing": "cleanup",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "keep_dishes",
+            "min": 1,
+            "max": 2
+          }
+        ],
+        "text": "自分の料理を1以上2まで選んで持ち越す(片付けの手順2で捨てない)。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "cleanup",
+        "limit": null,
+        "optional": true,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "keep_dishes",
+            "min": 1,
+            "max": 1
+          }
+        ],
+        "text": "各プレイヤーは片付けの手順1で、自分の料理を1皿選んで持ち越せる。"
+      }
+    },
+    "makanai_jozu": {
+      "key": "makanai_jozu",
+      "no": 31,
+      "name": "まかない上手",
+      "uses": 2,
+      "timing": "meal",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "halve_meals"
+          }
+        ],
+        "text": "この節季、自分の必要な人数分を半分にする(端数切り上げ)。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "meal",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "subtract_meals",
+            "amount": 1,
+            "atLeast": 1
+          }
+        ],
+        "text": "各プレイヤーの必要な人数分を1減らす。1より少なくはならない。"
+      }
+    },
+    "kao_ga_kiku": {
+      "key": "kao_ga_kiku",
+      "no": 32,
+      "name": "顔が利く",
+      "uses": 2,
+      "timing": "build_or_hire",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "change_space_cost",
+            "spaces": [
+              "carpenter",
+              "plasterer",
+              "agency"
+            ],
+            "change": {
+              "op": "waive"
+            }
+          }
+        ],
+        "text": "そのマスの費用の金を払わない。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "always",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "change_space_cost",
+            "spaces": [
+              "carpenter",
+              "plasterer",
+              "agency"
+            ],
+            "change": {
+              "op": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "text": "各プレイヤーは、大工・左官・口入れ屋の費用を金1少なく払う。"
+      }
+    },
+    "yaneura": {
+      "key": "yaneura",
+      "no": 33,
+      "name": "屋根裏",
+      "uses": 2,
+      "timing": "place",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "ignore_hire_seat_limit"
+          }
+        ],
+        "text": "口入れ屋に、雇った人数が席の数以上でも置ける(費用は払う。雇った人数が5のときは置けない)。雇った奉公人は、このカードが場を離れても残る。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "always",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "add_effective_seats",
+            "purpose": "hire",
+            "amount": 1
+          }
+        ],
+        "text": "奉公人を雇える条件では、各プレイヤーの席の数を1多いものとして扱う(雇った人数が5のときに置けないことは変わらない)。"
+      }
+    },
+    "yonabe": {
+      "key": "yonabe",
+      "no": 34,
+      "name": "夜なべ",
+      "uses": 3,
+      "timing": "work_end",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "resolve_space",
+            "spaces": [
+              "dishwash",
+              "peddler"
+            ]
+          }
+        ],
+        "text": "皿洗いか行商の効果を1回解決する(行商の金は払う。奉公人は置かない)。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "work_end",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "gain_coins",
+            "amount": 1
+          }
+        ],
+        "text": "各プレイヤーは仕事フェイズの終了時に金1を得る。"
+      }
+    },
+    "hizeni": {
+      "key": "hizeni",
+      "no": 35,
+      "name": "日銭",
+      "uses": 4,
+      "timing": "round_start",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "gain_coins",
+            "amount": 2
+          }
+        ],
+        "text": "金2を得る。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "round_start",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "gain_coins",
+            "amount": 1
+          }
+        ],
+        "text": "各プレイヤーは開始フェイズの手順5で金1を得る。"
+      }
+    },
+    "asagake": {
+      "key": "asagake",
+      "no": 36,
+      "name": "朝駆け",
+      "uses": 4,
+      "timing": "round_start",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "place_worker_on_market"
+          }
+        ],
+        "text": "未配置の奉公人を1人、置ける市場1つに置いて、その効果を解決する。これは手番ではない。時機が「置くとき」「市場」のカードは使える。"
+      },
+      "staple": {
+        "town": true,
+        "timing": "always",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "pass_start_player_left"
+          }
+        ],
+        "text": "片付けの手順6で、「一番鶏」に置いたプレイヤーがいなければ、スタートプレイヤーは左隣のプレイヤーに移る。"
+      }
+    },
+    "nawabari": {
+      "key": "nawabari",
+      "no": 37,
+      "name": "縄張り",
+      "uses": 4,
+      "timing": "round_start",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "place_claim",
+            "toll": 2
+          }
+        ],
+        "text": "町の「1人まで」のマスのうち、開いていて縄張りの札がないものを1つ選び、自分の縄張りの札を置く。このラウンド、他のプレイヤーがそのマスに置くときは、自分に金2を払う。払えなければ置けない。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "round_start",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [
+          {
+            "type": "coins",
+            "amount": 1,
+            "to": "supply"
+          }
+        ],
+        "effects": [
+          {
+            "type": "place_claim",
+            "toll": 1
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、開始フェイズの手順5で、金1を払えば同じように縄張りの札を置ける。この札で受け取る金は1とする。"
+      }
+    },
+    "hayaoboe": {
+      "key": "hayaoboe",
+      "no": 38,
+      "name": "早覚え",
+      "uses": 2,
+      "timing": "learned",
+      "onLearn": null,
+      "secret": {
+        "conditions": [
+          {
+            "type": "learned_another_card"
+          }
+        ],
+        "effects": [
+          {
+            "type": "learn_card",
+            "cost": "same_as_space",
+            "optional": true
+          }
+        ],
+        "text": "カードを1枚覚えた直後に、そのマスの覚える費用をもう一度払って、もう1枚覚えてよい。このカード自身を覚えたときには使えない。"
+      },
+      "staple": {
+        "town": true,
+        "timing": "always",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "set_space_capacity",
+            "space": "master",
+            "workers": 2
+          }
+        ],
+        "text": "「師匠の家」には、奉公人が1人いても置ける(2人まで)。"
+      }
+    },
+    "shokutsu_no_hyoban": {
+      "key": "shokutsu_no_hyoban",
+      "no": 39,
+      "name": "食通の評判",
+      "uses": 2,
+      "timing": "meal",
+      "onLearn": null,
+      "secret": {
+        "conditions": [
+          {
+            "type": "regular_kinds",
+            "each": 1,
+            "kinds": 5
+          }
+        ],
+        "effects": [
+          {
+            "type": "gain_reputation",
+            "amount": 1
+          }
+        ],
+        "text": "常連の記録が1以上の料理が5種類以上あれば、評判1を得る。条件を満たさなければ使えない。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "meal",
+        "limit": null,
+        "optional": false,
+        "conditions": [
+          {
+            "type": "regular_kinds",
+            "each": 1,
+            "kinds": 5
+          }
+        ],
+        "cost": [],
+        "effects": [
+          {
+            "type": "gain_coins",
+            "amount": 2
+          }
+        ],
+        "text": "各プレイヤーは節季に、同じ条件を満たしていれば金2を得る。"
+      }
+    },
+    "ganso_no_kanban": {
+      "key": "ganso_no_kanban",
+      "no": 40,
+      "name": "元祖の看板",
+      "uses": 2,
+      "timing": "own_secret_became_staple",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "gain_reputation",
+            "amount": 1
+          }
+        ],
+        "text": "評判1を得る(元祖として得る評判とは別に得る)。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "own_secret_became_staple",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "gain_coins",
+            "amount": 2
+          }
+        ],
+        "text": "各プレイヤーは、自分の秘伝が定番になったとき金2を得る。"
+      }
+    },
+    "shinise": {
+      "key": "shinise",
+      "no": 41,
+      "name": "老舗",
+      "uses": 3,
+      "timing": "retire",
+      "onLearn": null,
+      "secret": {
+        "conditions": [
+          {
+            "type": "has_replacement_candidate",
+            "min": 1
+          }
+        ],
+        "effects": [
+          {
+            "type": "change_retire_candidate"
+          }
+        ],
+        "text": "候補を、定番棚の別の定番1枚に変える。この廃れる処理のきっかけとして置かれたばかりのカードは選べない。選べる定番が1枚以上あるときだけ使える。"
+      },
+      "staple": {
+        "town": true,
+        "timing": "always",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "add_shelf_slots",
+            "amount": 1
+          }
+        ],
+        "text": "定番棚の枠数を1増やす。"
+      }
+    },
+    "atarashimono_zuki": {
+      "key": "atarashimono_zuki",
+      "no": 42,
+      "name": "新しもの好き",
+      "uses": 3,
+      "timing": "staple_placed",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "gain_coins",
+            "amount": 3
+          }
+        ],
+        "text": "定番棚に定番が置かれたとき(元祖が誰でもよい)、金3を得る。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "staple_placed",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "gain_coins",
+            "amount": 1
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、定番棚に定番が置かれたとき、金1を得る。"
+      }
+    },
+    "nusumigui": {
+      "key": "nusumigui",
+      "no": 43,
+      "name": "盗み食い",
+      "uses": 3,
+      "timing": "copied",
+      "onLearn": null,
+      "secret": {
+        "conditions": [],
+        "effects": [
+          {
+            "type": "use_other_secret",
+            "removeFlavor": 1,
+            "excludeSelfCard": true
+          }
+        ],
+        "text": "他のプレイヤーの場の秘伝を1枚選び、その秘伝の効果を、自分の秘伝であるかのように1回使う。選んだ秘伝の隠し味を1つ取り除く。「盗み食い」と名物は選べない。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "copied",
+        "limit": {
+          "per": "round",
+          "times": 1
+        },
+        "optional": true,
+        "conditions": [],
+        "cost": [
+          {
+            "type": "coins",
+            "amount": 2,
+            "to": "supply"
+          }
+        ],
+        "effects": [
+          {
+            "type": "use_other_secret",
+            "removeFlavor": 1,
+            "excludeSelfCard": true
+          }
+        ],
+        "text": "各プレイヤーは1ラウンドに1回、金2を払えば同じことができる。"
+      }
+    },
+    "isshi_soden": {
+      "key": "isshi_soden",
+      "no": 44,
+      "name": "一子相伝",
+      "uses": 3,
+      "timing": "turn_start",
+      "onLearn": null,
+      "secret": {
+        "conditions": [
+          {
+            "type": "has_other_secret"
+          }
+        ],
+        "effects": [
+          {
+            "type": "add_flavor_to_other_secret",
+            "amount": 1
+          }
+        ],
+        "text": "自分の別の秘伝1枚に、隠し味を1つ載せる。自分の場に別の秘伝があるときだけ使える。"
+      },
+      "staple": {
+        "town": false,
+        "timing": "always",
+        "limit": null,
+        "optional": false,
+        "conditions": [],
+        "cost": [],
+        "effects": [
+          {
+            "type": "add_initial_flavor",
+            "amount": 1
+          }
+        ],
+        "text": "各プレイヤーは、カードを秘伝として出すとき、隠し味を1つ多く載せる。"
+      }
+    }
+  },
+  "rules": {
+    "rounds": 12,
+    "seasons": [
+      {
+        "firstRound": 1,
+        "lastRound": 4
+      },
+      {
+        "firstRound": 5,
+        "lastRound": 7
+      },
+      {
+        "firstRound": 8,
+        "lastRound": 10
+      },
+      {
+        "firstRound": 11,
+        "lastRound": 12
+      }
+    ],
+    "startCoins": 4,
+    "startGoods": {
+      "rice": 1,
+      "bean": 1,
+      "flour": 0,
+      "greens": 1,
+      "fish": 0,
+      "wood": 1
+    },
+    "startWorkers": 2,
+    "startSeats": 2,
+    "startStoves": 2,
+    "startReputation": 0,
+    "maxSeats": 5,
+    "maxStoves": 4,
+    "maxWorkers": 5,
+    "byPlayers": {
+      "3": {
+        "marketRefill": {
+          "rice_market": 2,
+          "bean_market": 2,
+          "flour_market": 2,
+          "greens_market": 2,
+          "fish_market": 2,
+          "wood_market": 3
+        },
+        "customersPerRound": [
+          5,
+          6,
+          8,
+          10
+        ]
+      },
+      "4": {
+        "marketRefill": {
+          "rice_market": 2,
+          "bean_market": 2,
+          "flour_market": 2,
+          "greens_market": 3,
+          "fish_market": 3,
+          "wood_market": 4
+        },
+        "customersPerRound": [
+          6,
+          8,
+          10,
+          12
+        ]
+      }
+    },
+    "masterLearnCost": 0,
+    "roosterLearnCost": 3,
+    "peddlerCost": 1,
+    "peddlerMaxGoods": 3,
+    "dishwashCoins": 2,
+    "carpenterCost": 3,
+    "agencyCost": 4,
+    "brokerMaxGoods": 4,
+    "bigMarketMaxGoods": 5,
+    "bigMarketMaxSameGood": 2,
+    "festivalCost": 4,
+    "festivalReputation": 2,
+    "mealDishes": 1,
+    "mealFoods": 2,
+    "unpaidMealReputation": 2,
+    "dealtCards": 10,
+    "keptCards": 7,
+    "maxSecrets": 2,
+    "maxSpecialties": 2,
+    "cardUsesPerRound": 1,
+    "founderReputation": 1,
+    "initialStaples": 2,
+    "initialShelfSlots": 2,
+    "shelfExpansions": [
+      {
+        "round": 4,
+        "slots": 3
+      },
+      {
+        "round": 7,
+        "slots": 4
+      }
+    ],
+    "scoreCoinsPerPoint": 4,
+    "scorePerSeat": 1,
+    "scorePerStove": 1,
+    "scorePerWorker": 2,
+    "scoreRegularsRank": 5,
+    "scorePerRegular": 3
+  }
+}
