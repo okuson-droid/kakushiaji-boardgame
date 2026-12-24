@@ -12,7 +12,7 @@
 - `src/game/` — ゲームロジック(純粋関数)。カードの効果は未実装(段階3)。
 - `src/ui/` — 画面(いまは題名だけ)。
 - `tests/` — Vitest のテスト。
-- `sim/` — シミュレーション(いまは空)。
+- `sim/` — シミュレーション。レポートは `sim/reports/`。
 
 ## コマンド
 
@@ -22,6 +22,7 @@
 - `npm test` — テスト。ロジックはデータの写しで検査する。
 - `npm run test:live` — 同じ検査を、いまのデータで行う。
 - `npm run fixtures` — データの写しを取り直す(データの形を変えたとき)。
+- `npm run sim` — シミュレーション(使い方は `docs/dev/sim.md`)。
 - `npm run build` — ビルド(出力は `dist/`)。
 
 CI(`.github/workflows/ci.yml`)は、push のたびに型検査・テスト・ビルドを行う。
@@ -42,3 +43,4 @@ CI(`.github/workflows/ci.yml`)は、push のたびに型検査・テスト・ビ
 - データ: `docs/dev/data.md`、`rules.md` の2章・6章・7章・13章・15章・16章
 - ゲームロジック: `docs/dev/game-logic.md`、`docs/dev/data.md`、`rules.md` の2〜14章と16章
 - カードの効果: `docs/dev/game-logic.md`、`docs/dev/data.md`、`rules.md` の9章・15章、`decisions.md` の未決点
+- シミュレーション: `docs/dev/sim.md`、対象の指示書(`docs/instructions/sim-*.md`)

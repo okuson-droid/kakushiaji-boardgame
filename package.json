@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:live": "vitest run --mode live",
     "fixtures": "node tests/fixtures/data/update.mjs",
-    "build": "vite build"
+    "build": "vite build",
+    "sim": "node sim/run.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

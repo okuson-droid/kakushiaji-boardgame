@@ -1,0 +1,157 @@
+// 貪欲エージェントの評価関数(指示書 sim-00 の3.3)
+import { DISH_KEYS, GOOD_KEYS, type DishKey, type GoodKey } from '../src/data';
+import type { GameView, PlayerView } from '../src/game';
+
+export const WEIGHTS = {
+  /** 評判1の換算 */
+  reputation: 4,
+  /** 米・豆・粉・菜。bulkFrom 個目からは foodBulk。 */
+  food: 1.0,
+  foodBulk: 0.3,
+  wood: 0.6,
+  woodBulk: 0.2,
+  bulkFrom: 5,
+  /** 魚。まだ調理できるとき */
+  fish: 1.0,
+  /** まかないにしか使えない食材(調理できないときの魚、第12ラウンドの食材) */
+  mealFood: 0.5,
+  /** 出せる相手がいる料理 */
+  servableDish: 0.95,
+  /** 相手のいない料理。まかないがまだのとき */
+  mealDish: 2.0,
+  /** 調理の見込み */
+  cooking: 0.9,
+  beforeCooking: 0.9,
+  beforeCookingPerRival: 0.1,
+  /** 席とかまど: base + perRound × 残りのラウンド数 */
+  facilityBase: 4,
+  facilityPerRound: 1.4,
+  /** 奉公人: base + perRound × 残りのラウンド数 − perMeal × 残りの節季の数 */
+  workerBase: 8,
+  workerPerRound: 2.5,
+  workerPerMeal: 2,
+  /** まかないの不足1人分 */
+  unpaidMeal: 8,
+  /** 手番順(一番鶏に置いている)。S0-E ではこの値だけを変える。 */
+  turnOrder: 2.5,
+  /** 常連 */
+  regularSet: 3,
+  regularNext: 0.6,
+  regularNextMax: 4,
+};
+export type Weights = typeof WEIGHTS;
+
+const canStillCook = (view: GameView, player: PlayerView): boolean =>
+  view.phase === 'work' && !player.kitchenUsed && player.unplaced > 0;
+
+/** seat から見える局面を採点する。 */
+export const evaluate = (view: GameView, seat: number, w: Weights): number => {
+  const me = view.players[seat];
+  if (!me) throw new Error(`席がない: ${seat}`);
+  const { data, progress } = view;
+  const { rules } = data;
+  const ended = view.phase === 'ended';
+  const roundsLeft = rules.rounds - view.round;
+  const mealPending =
+    !ended && !me.mealDone && rules.seasons.some((s) => s.lastRound === view.round);
+  const mealsLeft =
+    rules.seasons.filter((s) => s.lastRound > view.round).length + (mealPending ? 1 : 0);
+  const cooking =
+    progress?.seat === seat && (progress.type === 'cook' || progress.type === 'serve');
+  const canCook = cooking || canStillCook(view, me);
+
+  // 1. 確定した分
+  let score = me.reputation * w.reputation + me.coins;
+
+  // 2. 品物。n 個目の1個の評価値。
+  const goodsWorthless = ended || (view.round === rules.rounds && !canCook);
+  const unitValue = (good: GoodKey, n: number): number => {
+    if (goodsWorthless) return mealPending && data.goods[good].isFood ? w.mealFood : 0;
+    if (good === 'fish') return canCook ? w.fish : mealPending ? w.mealFood : 0;
+    if (good === 'wood') return n >= w.bulkFrom ? w.woodBulk : w.wood;
+    return n >= w.bulkFrom ? w.foodBulk : w.food;
+  };
+  let foods = 0;
+  for (const good of GOOD_KEYS) {
+    for (let n = 1; n <= me.goods[good]; n += 1) score += unitValue(good, n);
+    if (data.goods[good].isFood) foods += me.goods[good];
+  }
+
+  // 3. 持っている料理
+  const dishValue = (dish: DishKey) =>
+    data.dishes[dish].coins + data.dishes[dish].reputation * w.reputation;
+  let freeSeats = me.seats - me.served;
+  const customers = {} as Record<DishKey, number>;
+  for (const dish of DISH_KEYS) customers[dish] = 0;
+  for (const order of view.customerRow) customers[order] += 1;
+  let heldDishes = 0;
+  for (const dish of [...DISH_KEYS].sort((a, b) => dishValue(b) - dishValue(a))) {
+    const held = me.dishes[dish];
+    if (held === 0) continue;
+    heldDishes += held;
+    const servable = cooking ? Math.max(0, Math.min(held, customers[dish], freeSeats)) : 0;
+    freeSeats -= servable;
+    customers[dish] -= servable;
+    score += servable * dishValue(dish) * w.servableDish;
+    if (mealPending) score += (held - servable) * w.mealDish;
+  }
+
+  // 4. 調理の見込み
+  if (canCook) {
+    const made = progress?.type === 'cook' && cooking ? progress.made : 0;
+    // 出している途中では、もう作れない。
+    let dishesLeft = cooking && progress?.type === 'serve' ? 0 : me.stoves - made;
+    const goods = { ...me.goods };
+    let profit = 0;
+    while (dishesLeft > 0 && freeSeats > 0) {
+      let best: DishKey | null = null;
+      let bestProfit = 0;
+      for (const dish of DISH_KEYS) {
+        if (customers[dish] === 0) continue;
+        const { ingredients } = data.dishes[dish];
+        let value = dishValue(dish);
+        for (const key in ingredients) {
+          const good = key as GoodKey;
+          const need = ingredients[good] ?? 0;
+          if (goods[good] < need) value = -Infinity;
+          for (let i = 0; i < need; i += 1) value -= unitValue(good, goods[good] - i);
+        }
+        if (value > bestProfit) [best, bestProfit] = [dish, value];
+      }
+      if (best === null) break;
+      const { ingredients } = data.dishes[best];
+      for (const key in ingredients) goods[key as GoodKey] -= ingredients[key as GoodKey] ?? 0;
+      customers[best] -= 1;
+      dishesLeft -= 1;
+      freeSeats -= 1;
+      profit += bestProfit;
+    }
+    const rivals = view.players.filter((p, i) => i !== seat && canStillCook(view, p)).length;
+    score += profit * (cooking ? w.cooking : w.beforeCooking - w.beforeCookingPerRival * rivals);
+  }
+
+  // 5. 設備と人
+  const facilities = me.seats - rules.startSeats + me.stoves - rules.startStoves;
+  score += facilities * (w.facilityBase + w.facilityPerRound * roundsLeft);
+  score +=
+    (me.workers + me.joining - rules.startWorkers) *
+    (w.workerBase + w.workerPerRound * roundsLeft - w.workerPerMeal * mealsLeft);
+
+  // 6. まかないの不足
+  if (mealPending) {
+    const need =
+      progress?.type === 'meal' && progress.seat === seat ? progress.remaining : me.workers;
+    score -= w.unpaidMeal * Math.max(0, need - heldDishes - Math.floor(foods / 2));
+  }
+
+  // 7. 手番順
+  if (!ended && roundsLeft > 0 && view.placed.rooster.includes(seat)) score += w.turnOrder;
+
+  // 8. 常連
+  const counts = DISH_KEYS.map((dish) => me.regulars[dish]).sort((a, b) => b - a);
+  const complete = counts[rules.scoreRegularsRank - 1] ?? 0;
+  const next = counts.filter((n) => n > complete).length;
+  score += w.regularSet * complete + w.regularNext * Math.min(next, w.regularNextMax);
+
+  return score;
+};
