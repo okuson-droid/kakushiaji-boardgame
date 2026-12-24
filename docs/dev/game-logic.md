@@ -16,7 +16,8 @@
 
 - `types.ts`: 型。`setup.ts`: 準備(4章)。`engine.ts`: 進行(5〜11章)。
 - `options.ts`: 合法手。`helpers.ts`: 局面を読む・変える小さな関数。`rng.ts`: 擬似乱数。
-- `score.ts`: 得点と勝者(12章)。`view.ts`: 席ごとに見せてよい情報(14章)。`history.ts`: 再現。
+- `score.ts`: 得点と勝者(12章)。`view.ts`: 席ごとに見せてよい情報(14章)。`history.ts`: 再現と取り消し。
+- `labels.ts`: 選択肢の文。`explain.ts`: 置けない理由の文(表示専用)。
 
 ## 2. `GameState` の形
 
