@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { applyMove, viewFor, type GameState } from '../src/game';
 import { p, play, taskState, turnState } from '../tests/helpers/state';
 import { WEIGHTS_V2, evaluate, type Weights } from './evaluate';
-import { TIMING_00B, type Batch } from './experiments';
+import { COMPARISONS_V, EXPERIMENTS_V, TIMING_00B, type Batch } from './experiments';
 import { playGame } from './play';
-import { comparePaired, summarizeTurnOrder } from './turn-order';
+import { comparePaired, compareSwap, summarizeTurnOrder } from './turn-order';
 import { variantData } from './variants';
 
 const none = { rice: 0, bean: 0, flour: 0, greens: 0, fish: 0, wood: 0 };
@@ -200,5 +200,40 @@ describe('手番順の計測(sim-00b)', () => {
     expect(varied.rounds.map((r) => r.added)).toEqual([8, 8, 8, 8, 10, 10, 10, 12, 12, 12, 14, 14]);
     const zero = comparePaired([plain], [plain]);
     expect(zero.firstMinusLast.mean).toBe(0);
+  });
+});
+
+describe('v1 と v2 の比較', () => {
+  it('基準と、入れ替える席・シードがそろい、入れ替えた席だけが違う', () => {
+    expect(COMPARISONS_V).toHaveLength(8);
+    for (const { experiment, base } of COMPARISONS_V) {
+      const [ones, others] = [experiment, base].map((name) =>
+        EXPERIMENTS_V.filter((b) => b.experiment === name),
+      );
+      expect(ones).toHaveLength(4);
+      ones?.forEach((one, i) => {
+        const other = others?.[i];
+        expect([one.seed, one.focus, one.games]).toEqual([other?.seed, other?.focus, other?.games]);
+        const changed = one.agents.flatMap((a, seat) =>
+          JSON.stringify(a) === JSON.stringify(other?.agents[seat]) ? [] : [seat],
+        );
+        expect(changed).toEqual([one.focus]);
+      });
+    }
+  });
+
+  it('同じ席の差を取る。1位の取り分は同点で等分する', () => {
+    const batch = TIMING_00B[0] as Batch;
+    const base = { ...playGame(batch, 0), focus: 1 };
+    const edit = (totals: number[]) => ({
+      ...base,
+      seats: base.seats.map((s, i) => ({ ...s, total: totals[i] ?? 0 })),
+    });
+    const result = compareSwap([edit([10, 40, 40, 25])], [edit([20, 30, 40, 30])]);
+    expect(result.parts.total?.mean).toBe(10);
+    expect(result.rivals.mean).toBe(-5); // 25 − 30
+    expect(result.overRivals.mean).toBe(15); // 40 − 25
+    expect(result.winShare.mean).toBe(0.5);
+    expect(result.byOrder.reduce((n, x) => n + x.mean, 0)).toBe(10);
   });
 });

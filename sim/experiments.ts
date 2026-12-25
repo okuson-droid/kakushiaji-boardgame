@@ -15,6 +15,8 @@ export type Batch = {
   games: number;
   /** 1席だけエージェントを変える実験での、その席 */
   focus: number | null;
+  /** ゲームのシードを固定する(エージェントの乱数だけを局ごとに変える) */
+  gameSeed?: number;
   /** データを差し替える試行(S0b-D) */
   variant?: Variant;
 };
@@ -116,3 +118,36 @@ export const COMPARISONS_00B: { experiment: string; base: string; paired: boolea
     paired: false,
   })),
 ];
+
+/**
+ * v1 と v2 の比較。1席だけを入れ替え、同じシードの「全席が元のまま」の対局と、同じ席の得点を比べる。
+ * 名前は「他の3席」「入れ替えた席」の順。self は入れ替えない対局(基準)である。
+ */
+const swap = (name: string, one: AgentSpec, others: AgentSpec, seed: number, games = 250) =>
+  oneSeat(`V-${name}`, one, others, seed, games);
+
+/** 試遊 trial2 と同じ山札と手番順(シード101)で、同点の選び方だけを変えて打つ。 */
+const trial2 = (name: string, one: AgentSpec) =>
+  oneSeat(`VT-${name}`, one, greedy, 23061225, 50).map((b) => ({ ...b, gameSeed: 101 }));
+
+export const TIMING_V: Batch[] = swap('A', v2(5), greedy, 22761225, 5);
+
+export const EXPERIMENTS_V: Batch[] = [
+  ...swap('v1-self', greedy, greedy, 22761225),
+  ...swap('v1-w2.5', v2(2.5), greedy, 22761225),
+  ...swap('v1-w5', v2(5), greedy, 22761225),
+  ...swap('v1-w10', v2(10), greedy, 22761225),
+  ...swap('w5-self', v2(5), v2(5), 22861225),
+  ...swap('w5-v1', greedy, v2(5), 22861225),
+  ...swap('w10-self', v2(10), v2(10), 22961225),
+  ...swap('w10-v1', greedy, v2(10), 22961225),
+  ...trial2('v1-self', greedy),
+  ...trial2('v1-w2.5', v2(2.5)),
+  ...trial2('v1-w5', v2(5)),
+  ...trial2('v1-w10', v2(10)),
+];
+
+export const COMPARISONS_V = EXPERIMENTS_V.flatMap(({ experiment, focus }) => {
+  const [group, others, one] = experiment.split('-');
+  return focus === 0 && one !== 'self' ? [{ experiment, base: `${group}-${others}-self` }] : [];
+});

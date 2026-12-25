@@ -104,7 +104,7 @@ export const playGame = (batch: Batch, index: number): GameRecord => {
   const randoms = agents.map((_, seat) => createRandom(seed * 8 + seat + 1));
   let state = createGame(
     { players, fixed: { staples: [], hands: agents.map(() => []) } },
-    seed,
+    batch.gameSeed ?? seed,
     variantData(batch.variant),
   );
   const { rules, spaces: spaceDefs, dishes } = state.data;
