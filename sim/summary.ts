@@ -30,7 +30,7 @@ const spread = (xs: number[]) => {
   };
 };
 
-const PARTS = [
+export const PARTS = [
   ...(['total', 'reputation', 'reputationServe', 'reputationMeal', 'reputationFestival'] as const),
   ...(['coins', 'seats', 'stoves', 'workers', 'regulars'] as const),
 ];

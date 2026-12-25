@@ -1,7 +1,7 @@
 // 手番順の指標(指示書 sim-00b の5章)と、基準の実験との差
 import { WEIGHTS } from './evaluate';
 import type { GameRecord, PositionRecord, RoundRecord } from './play';
-import { estimate, mean, parts } from './summary';
+import { PARTS, estimate, mean, parts } from './summary';
 import { BUILDERS } from './variants';
 
 const NTH_BINS = [
@@ -150,5 +150,46 @@ export const comparePaired = (records: GameRecord[], base: GameRecord[]) => {
     byOrder: (base[0]?.seats ?? []).map((_, order) => diff((g) => total(g, order))),
     /** 「1番手 − 最後の番手」の変化 */
     firstMinusLast: diff((g) => total(g, 0) - total(g, last)),
+  };
+};
+
+/** 1位の取り分。得点が同じ席は、金の多さで分けずに等分する。 */
+const winShare = (g: GameRecord, seat: number) => {
+  const best = Math.max(...g.seats.map((s) => s.total));
+  const winners = g.seats.flatMap((s, i) => (s.total === best ? [i] : []));
+  return winners.includes(seat) ? 1 / winners.length : 0;
+};
+
+/** 1席だけを入れ替えた実験: 同じシードの、入れ替えない対局の同じ席との差 */
+export const compareSwap = (records: GameRecord[], base: GameRecord[]) => {
+  const key = (g: GameRecord) => `${g.seed}/${g.focus}`;
+  const byKey = new Map(base.map((g) => [key(g), g]));
+  const pairs = records.map((g) => {
+    const other = byKey.get(key(g));
+    const [one, control] = [g.seats[g.focus ?? -1], other?.seats[g.focus ?? -1]];
+    if (!other || !one || !control || one.order !== control.order) {
+      throw new Error(`組になる対局がない: ${key(g)}`);
+    }
+    return { g, other, one, control };
+  });
+  const rivals = (g: GameRecord) =>
+    mean(g.seats.filter((_, i) => i !== g.focus).map((s) => s.total));
+  const orders = (base[0]?.seats ?? []).map((_, order) => order);
+  return {
+    parts: Object.fromEntries(
+      PARTS.map((part) => [part, estimate(pairs.map((x) => x.one[part] - x.control[part]))]),
+    ),
+    byOrder: orders.map((order) =>
+      estimate(
+        pairs.filter((x) => x.one.order === order).map((x) => x.one.total - x.control.total),
+      ),
+    ),
+    /** ほかの3席の平均の変化 */
+    rivals: estimate(pairs.map((x) => rivals(x.g) - rivals(x.other))),
+    /** 同じ対局の中の、ほかの3席の平均との差 */
+    overRivals: estimate(pairs.map((x) => x.one.total - rivals(x.g))),
+    winShare: estimate(pairs.map((x) => winShare(x.g, x.g.focus ?? 0))),
+    /** 基準より得点が高かった対局の割合 */
+    better: estimate(pairs.map((x) => (x.one.total > x.control.total ? 1 : 0))),
   };
 };
