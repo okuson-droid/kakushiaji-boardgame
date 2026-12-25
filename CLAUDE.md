@@ -12,6 +12,8 @@
 - `src/game/` — ゲームロジック(純粋関数)。カードの効果は未実装(段階3)。
 - `src/ui/` — 画面(いまは題名だけ)。
 - `tests/` — Vitest のテスト。
+- `tools/play/` — 人と Claude がコマンドで打つ道具。
+- `docs/playtest/` — 打ち手への説明と、対局の所見。
 - `sim/` — シミュレーション。レポートは `sim/reports/`。
 
 ## コマンド
@@ -23,6 +25,7 @@
 - `npm run test:live` — 同じ検査を、いまのデータで行う。
 - `npm run fixtures` — データの写しを取り直す(データの形を変えたとき)。
 - `npm run sim` — シミュレーション(使い方は `docs/dev/sim.md`)。
+- `npm run -s play -- --help` — 対局をコマンドで打つ(約束事は `docs/dev/play-cli.md`)。
 - `npm run build` — ビルド(出力は `dist/`)。
 
 CI(`.github/workflows/ci.yml`)は、push のたびに型検査・テスト・ビルドを行う。
@@ -44,3 +47,4 @@ CI(`.github/workflows/ci.yml`)は、push のたびに型検査・テスト・ビ
 - ゲームロジック: `docs/dev/game-logic.md`、`docs/dev/data.md`、`rules.md` の2〜14章と16章
 - カードの効果: `docs/dev/game-logic.md`、`docs/dev/data.md`、`rules.md` の9章・15章、`decisions.md` の未決点
 - シミュレーション: `docs/dev/sim.md`、対象の指示書(`docs/instructions/sim-*.md`)
+- 対話プレイ、Claude どうしの対局: `docs/dev/play-cli.md`、`docs/playtest/player-guide.md`
