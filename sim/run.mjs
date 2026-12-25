@@ -1,4 +1,4 @@
-// シミュレーションを動かす: npm run sim -- [timing|<実験の名前の先頭>...] [--out <JSON>]
+// シミュレーションを動かす: npm run sim -- [sim-00|sim-00b] [timing|<実験の名前の先頭>...] [--out <JSON>]
 //
 // TypeScript のコードを1つのファイルにまとめてから、CPU の数だけの Worker で分担する。
 // 1局ごとにシードが決まっているので、分担の仕方で結果は変わらない。
@@ -33,15 +33,19 @@ if (!isMainThread) {
       rollupOptions: { output: { entryFileNames: 'sim.mjs' } },
     },
   });
-  const { DATA_VERSION, EXPERIMENTS, TIMING, WEIGHTS, summarize } = await import(bundle);
+  const { SUITES } = await import(bundle);
 
   const args = process.argv.slice(2);
   const outAt = args.indexOf('--out');
   const out = outAt >= 0 ? args.splice(outAt, 2)[1] : null;
+  // 組を省くと sim-00
+  const suite = SUITES[args[0] in SUITES ? args.shift() : 'sim-00'];
   const timing = args[0] === 'timing';
   const batches = timing
-    ? TIMING
-    : EXPERIMENTS.filter((b) => args.length === 0 || args.some((a) => b.experiment.startsWith(a)));
+    ? suite.timing
+    : suite.experiments.filter(
+        (b) => args.length === 0 || args.some((a) => b.experiment.startsWith(a)),
+      );
   if (batches.length === 0) throw new Error(`実験がない: ${args.join(' ')}`);
 
   const CHUNK = 5;
@@ -83,9 +87,11 @@ if (!isMainThread) {
 
   const seconds = Math.round((performance.now() - started) / 100) / 10;
   const experiments = {};
+  const recordsOf = new Map();
   for (const name of new Set(batches.map((b) => b.experiment))) {
     const records = byExperiment.get(name).sort((a, b) => a.seed - b.seed);
-    experiments[name] = summarize(records);
+    recordsOf.set(name, records);
+    experiments[name] = suite.summarize(records);
     const { games, anomalies, score, choices } = experiments[name];
     const perGame = Math.round(cpuMs.get(name) / games);
     console.log(
@@ -95,7 +101,7 @@ if (!isMainThread) {
   console.log(`経過 ${seconds} 秒(Worker ${workers})`);
   if (out) {
     mkdirSync(new URL('.', new URL(out, `file://${process.cwd()}/`)), { recursive: true });
-    const result = { dataVersion: DATA_VERSION, weights: WEIGHTS, batches, experiments };
+    const result = suite.result(batches, experiments, recordsOf);
     writeFileSync(out, `${JSON.stringify(result, null, 1)}\n`);
   }
 }

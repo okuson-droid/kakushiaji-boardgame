@@ -4,7 +4,7 @@ import type { GameRecord, SeatRecord } from './play';
 
 const round4 = (n: number) => Math.round(n * 1e4) / 1e4;
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-const mean = (xs: number[]) => (xs.length === 0 ? 0 : sum(xs) / xs.length);
+export const mean = (xs: number[]) => (xs.length === 0 ? 0 : sum(xs) / xs.length);
 const sdOf = (xs: number[]) => {
   const m = mean(xs);
   return xs.length < 2 ? 0 : Math.sqrt(sum(xs.map((x) => (x - m) ** 2)) / (xs.length - 1));
@@ -36,7 +36,7 @@ const PARTS = [
 ];
 
 /** 1局の中の席の平均を1つの値として、内訳の平均を出す。同じ局の席は独立でないためである。 */
-const parts = (
+export const parts = (
   games: GameRecord[],
   pick: (seat: SeatRecord, i: number, g: GameRecord) => boolean,
 ) =>
