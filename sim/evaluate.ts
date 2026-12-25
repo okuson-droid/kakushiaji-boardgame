@@ -1,4 +1,4 @@
-// 貪欲エージェントの評価関数(指示書 sim-00 の3.3)
+// 貪欲エージェントの評価関数。v1 は指示書 sim-00 の3.3、v2 は指示書 sim-00b の3章
 import { DISH_KEYS, GOOD_KEYS, type DishKey, type GoodKey } from '../src/data';
 import type { GameView, PlayerView } from '../src/game';
 
@@ -41,11 +41,34 @@ export const WEIGHTS = {
 };
 export type Weights = typeof WEIGHTS;
 
+/** v2 の重み。手番順(turnOrder)と調理を急ぐ重み(beforeCookingPerRival)は、実験ごとに変える。 */
+export const WEIGHTS_V2: Weights = { ...WEIGHTS, turnOrder: 10, regularSet: 12, regularNext: 2.4 };
+
+/** 採点の決まりの版。v1 は、sim-00 を再現するために残す。 */
+export type Version = 1 | 2;
+
 const canStillCook = (view: GameView, player: PlayerView): boolean =>
   view.phase === 'work' && !player.kitchenUsed && player.unplaced > 0;
 
-/** seat から見える局面を採点する。 */
-export const evaluate = (view: GameView, seat: number, w: Weights): number => {
+/** v2 の7項(3.1)。次のラウンドのスタートプレイヤーが自分になる見込みか。 */
+const holdsNextStart = (view: GameView, seat: number, crossed: boolean): boolean => {
+  if (view.phase === 'ended') return false;
+  // またいだ直後は、置いたときの見込みがそのまま実現した局面なので、第12ラウンドでも数える(3.2)。
+  if (crossed) return view.startPlayer === seat;
+  if (view.round >= view.data.rules.rounds) return false;
+  return (view.placed.rooster.at(-1) ?? view.startPlayer) === seat;
+};
+
+/**
+ * seat から見える局面を採点する。
+ * v2 は、直前の出来事に「ラウンドの開始」があれば、ラウンドをまたいだ局面とみなす。
+ */
+export const evaluate = (
+  view: GameView,
+  seat: number,
+  w: Weights,
+  version: Version = 1,
+): number => {
   const me = view.players[seat];
   if (!me) throw new Error(`席がない: ${seat}`);
   const { data, progress } = view;
@@ -59,15 +82,25 @@ export const evaluate = (view: GameView, seat: number, w: Weights): number => {
   const cooking =
     progress?.seat === seat && (progress.type === 'cook' || progress.type === 'serve');
   const canCook = cooking || canStillCook(view, me);
+  const v2 = version === 2;
+  const crossed = v2 && view.events.some((e) => e.type === 'round_started');
+  // 3.4: 仕出しで作った料理を出す相手を選んでいる(厨房の serve と違い、progress に出ない)
+  const catering =
+    v2 && progress === null && view.pending?.kind === 'serve' && view.pending.player === seat;
 
   // 1. 確定した分
   let score = me.reputation * w.reputation + me.coins;
+
+  // 3.3: まだ使える魚の数。出している途中の皿数は、持っている料理と迎えた客から数える。
+  const heldNow = DISH_KEYS.reduce((n, dish) => n + me.dishes[dish], 0);
+  const madeSoFar = !cooking ? 0 : progress.type === 'cook' ? progress.made : heldNow + me.served;
+  const usableFish = v2 ? Math.max(0, me.stoves - madeSoFar) : Infinity;
 
   // 2. 品物。n 個目の1個の評価値。
   const goodsWorthless = ended || (view.round === rules.rounds && !canCook);
   const unitValue = (good: GoodKey, n: number): number => {
     if (goodsWorthless) return mealPending && data.goods[good].isFood ? w.mealFood : 0;
-    if (good === 'fish') return canCook ? w.fish : mealPending ? w.mealFood : 0;
+    if (good === 'fish') return canCook && n <= usableFish ? w.fish : mealPending ? w.mealFood : 0;
     if (good === 'wood') return n >= w.bulkFrom ? w.woodBulk : w.wood;
     return n >= w.bulkFrom ? w.foodBulk : w.food;
   };
@@ -83,14 +116,17 @@ export const evaluate = (view: GameView, seat: number, w: Weights): number => {
   let freeSeats = me.seats - me.served;
   const customers = {} as Record<DishKey, number>;
   for (const dish of DISH_KEYS) customers[dish] = 0;
-  for (const order of view.customerRow) customers[order] += 1;
+  if (!crossed) for (const order of view.customerRow) customers[order] += 1;
   let heldDishes = 0;
+  let cateringLeft = catering ? 1 : 0;
   for (const dish of [...DISH_KEYS].sort((a, b) => dishValue(b) - dishValue(a))) {
     const held = me.dishes[dish];
     if (held === 0) continue;
     heldDishes += held;
-    const servable = cooking ? Math.max(0, Math.min(held, customers[dish], freeSeats)) : 0;
-    freeSeats -= servable;
+    const room = cooking ? freeSeats : cateringLeft;
+    const servable = Math.max(0, Math.min(held, customers[dish], room));
+    if (cooking) freeSeats -= servable;
+    else cateringLeft -= servable;
     customers[dish] -= servable;
     score += servable * dishValue(dish) * w.servableDish;
     if (mealPending) score += (held - servable) * w.mealDish;
@@ -130,11 +166,12 @@ export const evaluate = (view: GameView, seat: number, w: Weights): number => {
     score += profit * (cooking ? w.cooking : w.beforeCooking - w.beforeCookingPerRival * rivals);
   }
 
-  // 5. 設備と人
+  // 5. 設備と人。v2 では、第12ラウンドに雇った奉公人を数えない(3.6)。
+  const joining = v2 && roundsLeft === 0 ? 0 : me.joining;
   const facilities = me.seats - rules.startSeats + me.stoves - rules.startStoves;
   score += facilities * (w.facilityBase + w.facilityPerRound * roundsLeft);
   score +=
-    (me.workers + me.joining - rules.startWorkers) *
+    (me.workers + joining - rules.startWorkers) *
     (w.workerBase + w.workerPerRound * roundsLeft - w.workerPerMeal * mealsLeft);
 
   // 6. まかないの不足
@@ -145,7 +182,10 @@ export const evaluate = (view: GameView, seat: number, w: Weights): number => {
   }
 
   // 7. 手番順
-  if (!ended && roundsLeft > 0 && view.placed.rooster.includes(seat)) score += w.turnOrder;
+  const start = v2
+    ? holdsNextStart(view, seat, crossed)
+    : !ended && roundsLeft > 0 && view.placed.rooster.includes(seat);
+  if (start) score += w.turnOrder;
 
   // 8. 常連
   const counts = DISH_KEYS.map((dish) => me.regulars[dish]).sort((a, b) => b - a);

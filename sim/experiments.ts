@@ -1,7 +1,12 @@
-// 実験の一覧(指示書 sim-00 の4章)
+// 実験の一覧(指示書 sim-00 の4章と、指示書 sim-00b の4章)
 import type { PlayerCount } from '../src/data';
+import type { Variant } from './variants';
 
-export type AgentSpec = { type: 'random' } | { type: 'greedy'; turnOrder?: number };
+export type AgentSpec =
+  | { type: 'random' }
+  | { type: 'greedy'; turnOrder?: number }
+  /** 評価関数 v2。turnOrder は手番順の重み w、haste は調理を急ぐ重み u(省くと 0.1) */
+  | { type: 'greedy2'; turnOrder: number; haste?: number };
 export type Batch = {
   experiment: string;
   players: PlayerCount;
@@ -10,6 +15,8 @@ export type Batch = {
   games: number;
   /** 1席だけエージェントを変える実験での、その席 */
   focus: number | null;
+  /** データを差し替える試行(S0b-D) */
+  variant?: Variant;
 };
 
 const random: AgentSpec = { type: 'random' };
@@ -58,4 +65,54 @@ export const EXPERIMENTS: Batch[] = [
     20961225,
     250,
   ),
+];
+
+const v2 = (turnOrder: number, haste?: number): AgentSpec =>
+  haste === undefined ? { type: 'greedy2', turnOrder } : { type: 'greedy2', turnOrder, haste };
+const variant = (name: Variant): Batch[] =>
+  same(`S0b-${name}`, v2(0), 4, 21061225, 1000).map((batch) => ({ ...batch, variant: name }));
+
+export const TIMING_00B: Batch[] = same('S0b-A', v2(10), 4, 21061225, 20);
+
+export const EXPERIMENTS_00B: Batch[] = [
+  ...same('S0b-B-0', v2(0), 4, 21061225, 1000),
+  ...same('S0b-B-2.5', v2(2.5), 4, 21161225, 1000),
+  ...same('S0b-B-5', v2(5), 4, 21261225, 1000),
+  ...same('S0b-B-7.5', v2(7.5), 4, 21361225, 1000),
+  ...same('S0b-B-10', v2(10), 4, 21461225, 1000),
+  ...same('S0b-B-15', v2(15), 4, 21561225, 1000),
+  // 名前は「他の3席の w」「変えた席の w」の順
+  ...oneSeat('S0b-C-2.5-0', v2(0), v2(2.5), 21661225, 250),
+  ...oneSeat('S0b-C-2.5-5', v2(5), v2(2.5), 21761225, 250),
+  ...oneSeat('S0b-C-5-2.5', v2(2.5), v2(5), 21861225, 250),
+  ...oneSeat('S0b-C-5-10', v2(10), v2(5), 21961225, 250),
+  ...oneSeat('S0b-C-10-5', v2(5), v2(10), 22061225, 250),
+  ...oneSeat('S0b-C-10-20', v2(20), v2(10), 22161225, 250),
+  ...variant('D1'),
+  ...variant('D2'),
+  ...variant('D3'),
+  ...same('S0b-E-0', v2(0), 3, 22261225, 1000),
+  ...same('S0b-E-5', v2(5), 3, 22361225, 1000),
+  ...same('S0b-E-10', v2(10), 3, 22461225, 1000),
+  ...oneSeat('S0b-F-0.2', v2(10, 0.2), v2(10), 22561225, 250),
+  ...oneSeat('S0b-F-0.3', v2(10, 0.3), v2(10), 22661225, 250),
+];
+
+/** 基準の実験との差を出す組(S0b-C・S0b-F は1席と全席の平均、S0b-D は同じシードの対局ごと) */
+export const COMPARISONS_00B: { experiment: string; base: string; paired: boolean }[] = [
+  ...['2.5-0', '2.5-5', '5-2.5', '5-10', '10-5', '10-20'].map((name) => ({
+    experiment: `S0b-C-${name}`,
+    base: `S0b-B-${name.split('-')[0]}`,
+    paired: false,
+  })),
+  ...['D1', 'D2', 'D3'].map((name) => ({
+    experiment: `S0b-${name}`,
+    base: 'S0b-B-0',
+    paired: true,
+  })),
+  ...['0.2', '0.3'].map((name) => ({
+    experiment: `S0b-F-${name}`,
+    base: 'S0b-B-10',
+    paired: false,
+  })),
 ];

@@ -1,4 +1,4 @@
-// 1局を打って、計測の記録を作る(指示書 sim-00 の5章)
+// 1局を打って、計測の記録を作る(指示書 sim-00 の5章と、指示書 sim-00b の5章)
 import { DISH_KEYS, SPACE_KEYS, type DishKey, type SpaceKey } from '../src/data';
 import {
   applyMove,
@@ -10,9 +10,10 @@ import {
   type ScoreBreakdown,
 } from '../src/game';
 import { greedyAgent, randomAgent } from './agents';
-import { WEIGHTS } from './evaluate';
-import type { Batch } from './experiments';
+import { WEIGHTS, WEIGHTS_V2 } from './evaluate';
+import type { AgentSpec, Batch } from './experiments';
 import { createRandom } from './rng';
+import { BUILDERS, variantData } from './variants';
 
 const MAX_CHOICES = 5000;
 
@@ -24,6 +25,15 @@ export type SeatRecord = ScoreBreakdown & {
   reputationMeal: number;
   reputationFestival: number;
 };
+/** ラウンドの中の手番順ごとの記録(sim-00b) */
+export type PositionRecord = {
+  /** 客から得た金と評判(仕出しを含む) */
+  coins: number;
+  reputation: number;
+  /** 何番目に調理したか。1から数え、調理しなければ0 */
+  cooked: number;
+} & Record<(typeof BUILDERS)[number], number>;
+
 /** cooks は、そのラウンドに調理した順の記録 */
 export type RoundRecord = {
   choices: number;
@@ -38,6 +48,11 @@ export type RoundRecord = {
   coins: number;
   unpaidMeals: number;
   cooks: { dishes: number; coins: number; reputation: number }[];
+  /** スタートプレイヤーの席 */
+  start: number;
+  positions: PositionRecord[];
+  /** 一番鶏に置いた席の手番順(0から)と、ラウンド全体で何番目の配置か(1から) */
+  rooster: { position: number; nth: number }[];
 };
 export type GameRecord = {
   experiment: string;
@@ -69,16 +84,29 @@ const at = <T>(items: T[], i: number): T => {
   return item;
 };
 
+const agentOf = (spec: AgentSpec) => {
+  switch (spec.type) {
+    case 'random':
+      return randomAgent;
+    case 'greedy':
+      return greedyAgent({ ...WEIGHTS, turnOrder: spec.turnOrder ?? WEIGHTS.turnOrder });
+    case 'greedy2': {
+      const beforeCookingPerRival = spec.haste ?? WEIGHTS_V2.beforeCookingPerRival;
+      return greedyAgent({ ...WEIGHTS_V2, turnOrder: spec.turnOrder, beforeCookingPerRival }, 2);
+    }
+  }
+};
+
 export const playGame = (batch: Batch, index: number): GameRecord => {
   const { players, experiment, focus } = batch;
   const seed = batch.seed + index;
-  const agents = batch.agents.map((spec) =>
-    spec.type === 'random'
-      ? randomAgent
-      : greedyAgent({ ...WEIGHTS, turnOrder: spec.turnOrder ?? WEIGHTS.turnOrder }),
-  );
+  const agents = batch.agents.map(agentOf);
   const randoms = agents.map((_, seat) => createRandom(seed * 8 + seat + 1));
-  let state = createGame({ players, fixed: { staples: [], hands: agents.map(() => []) } }, seed);
+  let state = createGame(
+    { players, fixed: { staples: [], hands: agents.map(() => []) } },
+    seed,
+    variantData(batch.variant),
+  );
   const { rules, spaces: spaceDefs, dishes } = state.data;
   // 師匠の家は、カードなしでは誰も置けないので、「すべて埋まっていた」の判定から除く。
   const singles = SPACE_KEYS.filter(
@@ -124,12 +152,18 @@ export const playGame = (batch: Batch, index: number): GameRecord => {
         record.rounds.push({
           ...{ choices: 0, options: 0, added: 0, served: 0, capacity: 0, seats: 0, stoves: 0 },
           ...{ workers: 0, coins: 0, unpaidMeals: 0, cooks: [] },
+          start: s.startPlayer,
+          positions: agents.map(() => ({
+            ...{ coins: 0, reputation: 0, cooked: 0, carpenter: 0, plasterer: 0, agency: 0 },
+          })),
+          rooster: [],
         });
         continue;
       }
       if (record.rounds.length === 0) continue;
       const round = at(record.rounds, record.rounds.length - 1);
       const season = seasonOf(record.rounds.length);
+      const positionOf = (seat: number) => (seat - round.start + players) % players;
       switch (e.type) {
         case 'customers_added':
           round.added += e.orders.length;
@@ -142,7 +176,18 @@ export const playGame = (batch: Batch, index: number): GameRecord => {
           // 全員が全員分を置くので、置いた回数が奉公人の数になる。
           round.workers += 1;
           at(record.spaces, season)[e.space] += 1;
-          if (e.space === 'kitchen') round.cooks.push({ dishes: 0, coins: 0, reputation: 0 });
+          if (e.space === 'kitchen') {
+            round.cooks.push({ dishes: 0, coins: 0, reputation: 0 });
+            at(round.positions, positionOf(e.seat)).cooked = round.cooks.length;
+          } else if (e.space === 'rooster') {
+            round.rooster.push({ position: positionOf(e.seat), nth: round.workers });
+          }
+          for (const key of BUILDERS) {
+            if (e.space === key) at(round.positions, positionOf(e.seat))[key] += 1;
+          }
+          break;
+        case 'coins_changed':
+          if (e.reason === 'serve') at(round.positions, positionOf(e.seat)).coins += e.delta;
           break;
         case 'customer_served':
           round.served += 1;
@@ -158,6 +203,7 @@ export const playGame = (batch: Batch, index: number): GameRecord => {
           if (e.reason === 'serve' || e.reason === 'meal' || e.reason === 'festival') {
             at(reputation, e.seat)[e.reason] += e.delta;
           }
+          if (e.reason === 'serve') at(round.positions, positionOf(e.seat)).reputation += e.delta;
           break;
         case 'meal_unpaid':
           round.unpaidMeals += e.count;
