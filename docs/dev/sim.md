@@ -28,7 +28,7 @@
 - v1 は指示書 sim-00 の3.3、v2 は指示書 sim-00b の3章である。違いは、手番順、ラウンドをまたいだ局面、魚、仕出し、常連、第12ラウンドに雇った奉公人の6点。
 - v1 は変えない。`npm run sim -- sim-00 --out <別の場所>` の出力が、`sim/reports/sim-00-base.json` とバイト単位で一致することで確かめる。
 - v2 は v1 より強い(`sim/reports/v1-v2.md`)。
-- `tools/play/` の `greedy` の席は v1 である。
+- 今後の検証と、`tools/play/` の `greedy` の席は、v2 の w=5(`agents.ts` の `standardAgent`)を標準にする。`WEIGHTS_V2` の `turnOrder` は sim-00b の計時の値(10)で、標準の値ではない。
 
 ## 4. 約束事
 

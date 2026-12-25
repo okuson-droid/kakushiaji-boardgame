@@ -13,7 +13,17 @@ import {
 } from '../src/game';
 import { createRng, randomInt } from '../src/game/rng';
 import { logText, previewText, showText } from '../tools/play/render';
-import { newRecord, open, play as playMoves, preview, undo } from '../tools/play/session';
+import { greedyAgent } from '../sim/agents';
+import { WEIGHTS_V2 } from '../sim/evaluate';
+import { createRandom } from '../sim/rng';
+import {
+  newRecord,
+  open,
+  play as playMoves,
+  preview,
+  undo,
+  type SeatKind,
+} from '../tools/play/session';
 import { ids, noCards, p, play, testData, turnState } from './helpers/state';
 
 describe('取り消し(src/game/history.ts)', () => {
@@ -167,6 +177,18 @@ describe('記録と進行(tools/play/session.ts)', () => {
       record = playMoves(record, state.pending?.player ?? 0, [move]).record;
     }
     expect(replay(record.config, record.seed, record.moves)).toEqual(open(record).state);
+  });
+
+  it('greedy の席は、標準の貪欲エージェント(v2、w=5)の手を打つ', () => {
+    const { state } = open(newRecord(['claude', 'claude', 'claude'], 3, false));
+    const seat = state.pending?.player ?? 0;
+    const seats = (['claude', 'claude', 'claude'] as SeatKind[]).map((kind, i) =>
+      i === seat ? 'greedy' : kind,
+    );
+    const record = newRecord(seats, 3, false);
+    const random = createRandom(3 * 8 + seat + 1);
+    const agent = greedyAgent({ ...WEIGHTS_V2, turnOrder: 5 }, 2);
+    expect(record.moves[0]).toBe(agent(state, random));
   });
 
   it('別の版のデータの記録は開かない', () => {

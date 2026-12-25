@@ -12,8 +12,7 @@ import {
   type GameEvent,
   type GameState,
 } from '../../src/game';
-import { greedyAgent, randomAgent } from '../../sim/agents';
-import { WEIGHTS } from '../../sim/evaluate';
+import { randomAgent, standardAgent } from '../../sim/agents';
 import { createRandom } from '../../sim/rng';
 
 /** claude と human はコマンドで打つ席、greedy と random は自動で打つ席 */
@@ -66,7 +65,7 @@ export const playBots = (record: PlayRecord): PlayRecord => {
     if (kind !== 'greedy' && kind !== 'random') break;
     // 途中から再開しても同じ手になるように、乱数を手数から作る。
     const random = createRandom(record.seed * 8 + seat + 1 + moves.length * 7919);
-    const move = (kind === 'greedy' ? greedyAgent(WEIGHTS) : randomAgent)(state, random);
+    const move = (kind === 'greedy' ? standardAgent : randomAgent)(state, random);
     moves.push(move);
     state = applyMove(state, move);
   }

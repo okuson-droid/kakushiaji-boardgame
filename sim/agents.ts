@@ -1,6 +1,6 @@
 // エージェント(指示書 sim-00 の3章)
 import { applyMove, getOptions, viewFor, type GameState } from '../src/game';
-import { evaluate, type Version, type Weights } from './evaluate';
+import { WEIGHTS_V2, evaluate, type Version, type Weights } from './evaluate';
 import type { Random } from './rng';
 
 /** 選択待ちへの回答(選択肢 ID)を返す。 */
@@ -55,3 +55,10 @@ export const greedyAgent =
     if (choice === undefined) throw new Error('合法手がない');
     return choice;
   };
+
+/** 標準の貪欲エージェント: 評価関数 v2、手番順の重み w=5(decisions.md の I-009) */
+export const STANDARD_TURN_ORDER = 5;
+export const standardAgent: Agent = greedyAgent(
+  { ...WEIGHTS_V2, turnOrder: STANDARD_TURN_ORDER },
+  2,
+);

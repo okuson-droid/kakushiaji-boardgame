@@ -6,7 +6,7 @@
 
 - `claude`: Claude のサブエージェントが、コマンドで打つ。
 - `human`: 人が打つ。仕組みは `claude` と同じで、呼び分けのために名前を分けてある。
-- `greedy`: 貪欲エージェント(`sim/`)が自動で打つ。
+- `greedy`: 標準の貪欲エージェント(`sim/agents.ts` の `standardAgent`。評価関数 v2、w=5)が自動で打つ。試遊 trial1・trial2 の `greedy` は v1 だった。
 - `random`: 合法手から無作為に、自動で打つ。
 
 自動の席は、直前の `new` か `move` のプロセスが続けて打つ。
