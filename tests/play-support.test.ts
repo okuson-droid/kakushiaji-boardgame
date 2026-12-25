@@ -112,6 +112,18 @@ describe('記録と進行(tools/play/session.ts)', () => {
     expect(partly.record.moves).toEqual(['place:peddler', 'good:rice']);
   });
 
+  it('自動で済んだ「終える」は読み飛ばす。1手目とほかの手は読み飛ばさない', () => {
+    const { record, seat } = first();
+    const goods = ['good:rice', 'good:rice', 'good:rice'];
+    const done = playMoves(record, seat, ['place:peddler', ...goods, 'good:done']);
+    expect(done).toMatchObject({ played: 4, error: null });
+    expect(done.record.moves).toEqual(['place:peddler', ...goods]);
+    expect(preview(record, seat, ['place:peddler', ...goods, 'good:done']).error).toBeNull();
+    expect(playMoves(record, seat, ['good:done']).error).not.toBeNull();
+    const more = playMoves(record, seat, ['place:dishwash', 'serve:done', 'place:peddler']);
+    expect(more).toMatchObject({ played: 1, error: `いまは席${(seat + 1) % 3}の番です` });
+  });
+
   it('下見は記録を変えず、手番の終わりで止まる', () => {
     const { record, seat } = first();
     const copy = structuredClone(record);

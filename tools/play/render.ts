@@ -146,8 +146,11 @@ const eventText = (data: GameData, e: GameEvent): string | null => {
       return `「${data.cards[e.card].name}」が定番になった`;
     case 'staple_retired':
       return `「${data.cards[e.card].name}」が廃れた`;
-    case 'meal_paid':
-      return `席${e.seat}: まかないを1人分払った`;
+    case 'meal_paid': {
+      // 食材の増減は goods_changed で出るので、料理のときだけ中身を書く。
+      const items = e.pay === 'dishes' ? `(${dishesText(data, tally(e.items as DishKey[]))})` : '';
+      return `席${e.seat}: まかないを1人分払った${items}`;
+    }
     case 'meal_unpaid':
       return `席${e.seat}: まかないを${e.count}人分払わなかった`;
     case 'dishes_discarded':
@@ -288,7 +291,7 @@ export const refText = (data: GameData, topic: string, players: 3 | 4): string =
         return `${name}(1人まで): 溜まった${marketGood ? data.goods[marketGood].name : ''}をすべて得る。毎ラウンド${refill[key]}ずつ溜まる`;
       }),
       `大工(1人まで): 金${rules.carpenterCost}で、席かかまどを1増やす。上限は席${rules.maxSeats}、かまど${rules.maxStoves}`,
-      `口入れ屋(1人まで): 金${rules.agencyCost}で、次のラウンドから奉公人が1人増える。雇った人数は席の数まで(最大${rules.maxWorkers})`,
+      `口入れ屋(1人まで): 金${rules.agencyCost}で、次のラウンドから奉公人が1人増える。奉公人の合計(次から加わる人を含む)が席の数より少ないときだけ置ける(最大${rules.maxWorkers}人)`,
       `師匠の家(1人まで): 手札のカードを1枚覚える。費用は金${rules.masterLearnCost}`,
       `一番鶏(1人まで): 次のラウンドのスタートプレイヤーになる。金${rules.roosterLearnCost}でカードを1枚覚えてもよい`,
       `行商(何人でも): 金${rules.peddlerCost}で、好きな品物を${rules.peddlerMaxGoods}個まで得る`,
@@ -311,7 +314,7 @@ export const refText = (data: GameData, topic: string, players: 3 | 4): string =
             `第${s.firstRound}〜${s.lastRound}ラウンドは${rules.byPlayers[players].customersPerRound[i]}枚`,
         )
         .join('、')}`,
-      `節季(第${rules.seasons.map((s) => s.lastRound).join('・')}ラウンド): 奉公人1人につき、料理${rules.mealDishes}皿か食材${rules.mealFoods}個。払わない1人分につき評判−${rules.unpaidMealReputation}`,
+      `節季(第${rules.seasons.map((s) => s.lastRound).join('・')}ラウンド): 奉公人1人につき、料理${rules.mealDishes}皿か食材${rules.mealFoods}個(薪は食材に含まない)。払わない1人分につき評判−${rules.unpaidMealReputation}`,
       `得点: 評判 + 金${rules.scoreCoinsPerPoint}ごとに1 + 増やした席×${rules.scorePerSeat} + 増やしたかまど×${rules.scorePerStove} + 増やした奉公人×${rules.scorePerWorker} + 常連(8種類の数を多い順に並べた${rules.scoreRegularsRank}番目の数)×${rules.scorePerRegular}`,
       '同点なら、金の多い人が勝つ',
     ].join('\n');

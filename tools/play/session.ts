@@ -82,6 +82,13 @@ const whyNot = (state: GameState, seat: number, move: string): string | null => 
   return null;
 };
 
+/** 「終える」の手が、選べるものがなくなって自動で済んでいるか。済んでいれば読み飛ばす。 */
+const alreadyDone = (state: GameState, seat: number, move: string): boolean => {
+  const [kind, answer] = move.split(':');
+  if (answer !== 'done' || !['good', 'cook', 'serve', 'meal'].includes(kind ?? '')) return false;
+  return state.pending?.player !== seat || state.pending.kind !== kind;
+};
+
 /** 手を順に打つ。打てない手に来たら、そこで止まる。それより前の手は打たれている。 */
 export const play = (record: PlayRecord, seat: number, wanted: string[]): MoveResult => {
   let { state } = open(record);
@@ -89,6 +96,7 @@ export const play = (record: PlayRecord, seat: number, wanted: string[]): MoveRe
   let error: string | null = null;
   let played = 0;
   for (const move of wanted) {
+    if (played > 0 && alreadyDone(state, seat, move)) continue;
     error = whyNot(state, seat, move);
     if (error !== null) break;
     state = applyMove(state, move);
@@ -112,7 +120,8 @@ export const preview = (record: PlayRecord, seat: number, wanted: string[]): Pre
   let { state } = open(record);
   const events: GameEvent[] = [];
   let played = 0;
-  for (const move of wanted) {
+  for (const [index, move] of wanted.entries()) {
+    if (played > 0 && alreadyDone(state, seat, move)) continue;
     const error = whyNot(state, seat, move);
     if (error !== null) return { events, state, played, error };
     const next = applyMove(state, move);
@@ -121,7 +130,7 @@ export const preview = (record: PlayRecord, seat: number, wanted: string[]): Pre
     if (isCheckpoint(state, next)) {
       const end = seen.findIndex((e) => e.type === 'turn_started' || e.type === 'phase_started');
       events.push(...(end < 0 ? seen : seen.slice(0, end)));
-      const rest = wanted.length - played;
+      const rest = wanted.slice(index + 1).filter((m) => !alreadyDone(next, seat, m)).length;
       const stopped = rest > 0 ? `手番が終わるので、残りの${rest}手は確かめられません` : null;
       return { events, state: null, played, error: stopped };
     }
