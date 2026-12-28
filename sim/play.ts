@@ -92,7 +92,8 @@ const agentOf = (spec: AgentSpec) => {
       return greedyAgent({ ...WEIGHTS, turnOrder: spec.turnOrder ?? WEIGHTS.turnOrder });
     case 'greedy2': {
       const beforeCookingPerRival = spec.haste ?? WEIGHTS_V2.beforeCookingPerRival;
-      return greedyAgent({ ...WEIGHTS_V2, turnOrder: spec.turnOrder, beforeCookingPerRival }, 2);
+      const { turnOrder, risk: startRisk = 0 } = spec;
+      return greedyAgent({ ...WEIGHTS_V2, turnOrder, beforeCookingPerRival, startRisk }, 2);
     }
   }
 };
@@ -105,7 +106,7 @@ export const playGame = (batch: Batch, index: number): GameRecord => {
   let state = createGame(
     { players, fixed: { staples: [], hands: agents.map(() => []) } },
     batch.gameSeed ?? seed,
-    variantData(batch.variant),
+    variantData(batch.variant, batch.relax),
   );
   const { rules, spaces: spaceDefs, dishes } = state.data;
   // 師匠の家は、カードなしでは誰も置けないので、「すべて埋まっていた」の判定から除く。

@@ -39,7 +39,10 @@ export const WEIGHTS = {
   regularNext: 0.6,
   regularNextMax: 4,
 };
-export type Weights = typeof WEIGHTS;
+export type Weights = typeof WEIGHTS & {
+  /** v2 だけ: 一番鶏が空いたままの先手を、失う見込み(0〜1)。省くと0(sim-00c) */
+  startRisk?: number;
+};
 
 /** v2 の重み。手番順(turnOrder)と調理を急ぐ重み(beforeCookingPerRival)は、実験ごとに変える。 */
 export const WEIGHTS_V2: Weights = { ...WEIGHTS, turnOrder: 10, regularSet: 12, regularNext: 2.4 };
@@ -50,13 +53,23 @@ export type Version = 1 | 2;
 const canStillCook = (view: GameView, player: PlayerView): boolean =>
   view.phase === 'work' && !player.kitchenUsed && player.unplaced > 0;
 
-/** v2 の7項(3.1)。次のラウンドのスタートプレイヤーが自分になる見込みか。 */
-const holdsNextStart = (view: GameView, seat: number, crossed: boolean): boolean => {
-  if (view.phase === 'ended') return false;
+/** v2 の7項(3.1)。次のラウンドのスタートプレイヤーが自分になる見込み(0〜1)。 */
+const nextStartChance = (
+  view: GameView,
+  seat: number,
+  crossed: boolean,
+  startRisk: number,
+): number => {
+  if (view.phase === 'ended') return 0;
   // またいだ直後は、置いたときの見込みがそのまま実現した局面なので、第12ラウンドでも数える(3.2)。
-  if (crossed) return view.startPlayer === seat;
-  if (view.round >= view.data.rules.rounds) return false;
-  return (view.placed.rooster.at(-1) ?? view.startPlayer) === seat;
+  if (crossed) return view.startPlayer === seat ? 1 : 0;
+  if (view.round >= view.data.rules.rounds) return 0;
+  const claimed = view.placed.rooster.at(-1);
+  if (claimed !== undefined) return claimed === seat ? 1 : 0;
+  if (view.startPlayer !== seat) return 0;
+  // 誰も一番鶏に置いていない先手は、他の席に置き手が残っている間、取られうる。
+  const exposed = view.players.some((p, i) => i !== seat && p.unplaced > 0);
+  return exposed ? 1 - startRisk : 1;
 };
 
 /**
@@ -182,10 +195,8 @@ export const evaluate = (
   }
 
   // 7. 手番順
-  const start = v2
-    ? holdsNextStart(view, seat, crossed)
-    : !ended && roundsLeft > 0 && view.placed.rooster.includes(seat);
-  if (start) score += w.turnOrder;
+  if (v2) score += w.turnOrder * nextStartChance(view, seat, crossed, w.startRisk ?? 0);
+  else if (!ended && roundsLeft > 0 && view.placed.rooster.includes(seat)) score += w.turnOrder;
 
   // 8. 常連
   const counts = DISH_KEYS.map((dish) => me.regulars[dish]).sort((a, b) => b - a);

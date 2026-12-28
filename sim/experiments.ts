@@ -1,12 +1,12 @@
 // 実験の一覧(指示書 sim-00 の4章と、指示書 sim-00b の4章)
 import type { PlayerCount } from '../src/data';
-import type { Variant } from './variants';
+import type { Relaxation, Variant } from './variants';
 
 export type AgentSpec =
   | { type: 'random' }
   | { type: 'greedy'; turnOrder?: number }
-  /** 評価関数 v2。turnOrder は手番順の重み w、haste は調理を急ぐ重み u(省くと 0.1) */
-  | { type: 'greedy2'; turnOrder: number; haste?: number };
+  /** 評価関数 v2。turnOrder は手番順の重み w、haste は調理を急ぐ重み u(省くと 0.1)、risk は先手を失う見込み r(省くと 0) */
+  | { type: 'greedy2'; turnOrder: number; haste?: number; risk?: number };
 export type Batch = {
   experiment: string;
   players: PlayerCount;
@@ -19,6 +19,8 @@ export type Batch = {
   gameSeed?: number;
   /** データを差し替える試行(S0b-D) */
   variant?: Variant;
+  /** 取り合いをゆるめる試行(sim-00c) */
+  relax?: Relaxation[];
 };
 
 const random: AgentSpec = { type: 'random' };
@@ -151,3 +153,59 @@ export const COMPARISONS_V = EXPERIMENTS_V.flatMap(({ experiment, focus }) => {
   const [group, others, one] = experiment.split('-');
   return focus === 0 && one !== 'self' ? [{ experiment, base: `${group}-${others}-self` }] : [];
 });
+
+/** 先手を守る打ち方(sim-00c)。名前は w と r。全実験で同じシードを使う。 */
+const guard = (name: string): AgentSpec => {
+  const [, w, r] = /^w([\d.]+)r([\d.]+)$/.exec(name) ?? [];
+  return { type: 'greedy2', turnOrder: Number(w), risk: Number(r) };
+};
+const guarding = (others: string, ones: string[]) =>
+  ['self', ...ones].flatMap((one) =>
+    oneSeat(
+      `G-${others}-${one}`,
+      guard(one === 'self' ? others : one),
+      guard(others),
+      23161225,
+      250,
+    ),
+  );
+
+/** 取り合いをゆるめる試行(sim-00c)。「すべて」と、そこから1つだけ元に戻したものを含む。 */
+const ALL_RELAXED: Relaxation[] = ['build', 'broker', 'market', 'customers', 'extra'];
+const RELAXED: { name: string; relax: Relaxation[] }[] = [
+  { name: 'base', relax: [] },
+  ...(['build', 'broker', 'market', 'customers'] as const).map((r) => ({ name: r, relax: [r] })),
+  { name: 'all', relax: ALL_RELAXED },
+];
+const LEAVE_ONE_OUT = (['build', 'broker', 'market', 'customers'] as const).map((r) => ({
+  name: `all_but_${r}`,
+  relax: ALL_RELAXED.filter((x) => x !== r),
+}));
+const relaxed = (turnOrder: number, games: number, list: typeof RELAXED): Batch[] =>
+  list.flatMap(({ name, relax }) =>
+    same(`X${turnOrder}-${name}`, v2(turnOrder), 4, 23261225, games).map((b) => ({ ...b, relax })),
+  );
+
+export const TIMING_00C: Batch[] = [
+  ...same('S0c-A', guard('w5r1'), 4, 23161225, 10),
+  ...relaxed(0, 10, RELAXED.slice(-1)),
+];
+
+export const EXPERIMENTS_00C: Batch[] = [
+  ...guarding('w5r0', ['w5r0.5', 'w5r1', 'w10r1']),
+  ...guarding('w5r0.5', []),
+  ...guarding('w5r1', ['w5r0', 'w2.5r1', 'w10r1']),
+  ...guarding('w10r0', []),
+  ...guarding('w10r0.5', []),
+  ...guarding('w10r1', ['w10r0', 'w5r1']),
+  ...relaxed(0, 500, [...RELAXED, ...LEAVE_ONE_OUT]),
+  ...relaxed(5, 1000, RELAXED),
+];
+
+export const COMPARISONS_00C = [...new Set(EXPERIMENTS_00C.map((b) => b.experiment))].flatMap(
+  (experiment) => {
+    const [group, others, one] = experiment.split('-');
+    const base = group === 'G' ? `G-${others}-self` : `${group}-base`;
+    return experiment === base ? [] : [{ experiment, base, swap: one !== undefined }];
+  },
+);
