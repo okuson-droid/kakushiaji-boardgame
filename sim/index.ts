@@ -3,12 +3,15 @@ import { DATA_VERSION, DEFAULT_DATA } from '../src/data';
 import { WEIGHTS, WEIGHTS_V2 } from './evaluate';
 import {
   COMPARISONS_00B,
+  COMPARISONS_00C,
   COMPARISONS_V,
   EXPERIMENTS,
   EXPERIMENTS_00B,
+  EXPERIMENTS_00C,
   EXPERIMENTS_V,
   TIMING,
   TIMING_00B,
+  TIMING_00C,
   TIMING_V,
   type Batch,
 } from './experiments';
@@ -61,6 +64,26 @@ export const SUITES: Record<string, Suite> = {
           const other = records.get(base);
           if (!one || !other) return [];
           return [[experiment, { base, ...(paired ? comparePaired : compareFocus)(one, other) }]];
+        }),
+      ),
+    }),
+  },
+  'sim-00c': {
+    timing: TIMING_00C,
+    experiments: EXPERIMENTS_00C,
+    summarize: withTurnOrder,
+    result: (batches, experiments, records) => ({
+      dataVersion: DATA_VERSION,
+      weights: WEIGHTS_V2,
+      batches,
+      experiments,
+      comparisons: Object.fromEntries(
+        COMPARISONS_00C.flatMap(({ experiment, base, swap }) => {
+          const one = records.get(experiment);
+          const other = records.get(base);
+          if (!one || !other) return [];
+          const compared = swap ? compareSwap(one, other) : comparePaired(one, other);
+          return [[experiment, { base, ...compared }]];
         }),
       ),
     }),

@@ -50,6 +50,21 @@ describe('評価関数 v2', () => {
     expect(turnOrder([0], 0, 12)).toBeCloseTo(0);
   });
 
+  it('sim-00c: 一番鶏が空いた先手は、他の席に置き手が残る間だけ 1−r 倍にする', () => {
+    const w = { turnOrder: 10, startRisk: 0.75 };
+    const start = (rooster: number[], seat: number, exposed: boolean) =>
+      bare((s) => {
+        s.startPlayer = seat;
+        s.placed.rooster = rooster;
+        if (!exposed) for (const i of [1, 2, 3]) p(s, i).unplaced = 0;
+      }, w);
+    expect(start([], 0, true)).toBeCloseTo(2.5);
+    expect(start([], 0, false)).toBeCloseTo(10);
+    expect(start([0], 0, true)).toBeCloseTo(10);
+    expect(start([1], 0, true)).toBeCloseTo(0);
+    expect(start([], 1, true)).toBeCloseTo(0);
+  });
+
   /** 席0がラウンド最後の配置をする手前。皿洗いで金2を得てまたぐ。 */
   const lastPlacement = (round: number, rooster: number[], start: number) =>
     turnState((s) => {
@@ -192,6 +207,12 @@ describe('手番順の計測(sim-00b)', () => {
     }
     expect(variantData('D1').rules).toEqual(base.rules);
     expect(variantData('D2').spaces).toEqual(base.spaces);
+
+    const relaxed = variantData(undefined, ['broker', 'market', 'customers']);
+    expect(relaxed.rules.byPlayers[4].customersPerRound).toEqual([18, 24, 30, 36]);
+    expect(relaxed.spaces.broker.capacity).toBe('any');
+    expect(relaxed.spaces.carpenter.capacity).toBe('one');
+    expect(relaxed.spaces.fish_market.opensAtRound).toBe(13);
 
     const plain = playGame(batch, 1);
     const varied = playGame({ ...batch, variant: 'D3' }, 1);
