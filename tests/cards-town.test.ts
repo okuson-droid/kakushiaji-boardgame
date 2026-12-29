@@ -609,3 +609,93 @@ describe('町の定番(7枚)', () => {
     expect(pile((s) => staple(s, 'ikejime'))).toBe(pile(() => {}) + 1);
   });
 });
+
+describe('重なりと入れ子', () => {
+  // rules v0.2 15章 43: 1回の盗み食いで選べる秘伝は1枚だけ
+  it('盗み食いで使う秘伝に、もう1枚の盗んだ秘伝を組み込めない', () => {
+    const night = play(
+      turnState((s) => {
+        for (const x of s.players) x.unplaced = 0;
+        p(s, 0).unplaced = 1;
+        p(s, 0).coins = 0;
+        secret(s, 0, 'nusumigui');
+        secret(s, 1, 'yonabe');
+        secret(s, 1, 'gyosho_no_najimi');
+      }),
+      'place:rice_market',
+    );
+    expect(ids(night)).toEqual(['use:nusumigui.yonabe:dishwash', 'use:done']);
+    const cook = kitchen((s) => {
+      p(s, 0).coins = 4;
+      staple(s, 'nusumigui');
+      secret(s, 1, 'dandori');
+      secret(s, 1, 'gyosho_no_najimi');
+    });
+    expect(ids(cook)).toEqual(['use:staple.nusumigui.dandori:peddler', 'use:done']);
+    const dawn = roundStart((s) => {
+      s.placed.rice_market = [3];
+      secret(s, 0, 'nusumigui');
+      secret(s, 1, 'asagake');
+      secret(s, 1, 'ainori');
+    });
+    expect(ids(dawn).filter((id) => id.includes('rice_market'))).toEqual([]);
+  });
+
+  // Q-034・Q-040: 盗み食いを使ったあとに、また盗む前提の使い方は数えない
+  it('もう1度盗まないと生きない使い方はできない', () => {
+    const stand = kitchen((s) => {
+      goods(s, 0, {});
+      p(s, 0).dishes.nimono = 1;
+      s.customerRow = ['dango'];
+      secret(s, 0, 'nusumigui');
+      secret(s, 1, 'tachigui');
+      secret(s, 1, 'omakase');
+    });
+    expect(ids(stand)).toEqual(['serve:nimono:dango+nusumigui.omakase', 'serve:done']);
+    const wood = kitchen((s) => {
+      goods(s, 0, { bean: 1 });
+      secret(s, 0, 'nusumigui');
+      secret(s, 1, 'yonetsu');
+      secret(s, 1, 'daiyo');
+    });
+    expect(ids(wood)).not.toContain('use:nusumigui.yonetsu');
+    const pot = play(
+      kitchen((s) => {
+        goods(s, 0, { rice: 2, fish: 1 });
+        secret(s, 0, 'nusumigui');
+        secret(s, 1, 'onabe');
+        secret(s, 1, 'daiyo');
+      }),
+      'cook:onigiri',
+      'cook:onigiri',
+    );
+    expect(pot.pending?.kind).not.toBe('cook');
+  });
+
+  // Q-025: 朝駆けの効果は、市場の時機が終わるまでである
+  it('最後の朝駆けは、市場の時機が終わってから定番になる', () => {
+    const s = roundStart((s) => {
+      staple(s, 'futamata');
+      staple(s, 'mekiki');
+      secret(s, 0, 'asagake', 1);
+    });
+    const placed = play(s, 'use:asagake:rice_market');
+    expect(shelfOf(placed)).toEqual(['futamata', 'mekiki']);
+    const end = play(placed, 'use:staple.futamata:fish_market:1');
+    expect(shelfOf(end)).toEqual(['mekiki', 'asagake']);
+  });
+
+  // Q-028: 秘伝を使い切って定番になった場面。奉公人4人なら、4−1=3 の半分で2人分
+  it('使い切ったまかない上手でも、定番の分を先に引く', () => {
+    const left = (workers: number) => {
+      const s = mealStart((s) => {
+        p(s, 0).workers = workers;
+        goods(s, 0, { rice: 20 });
+        secret(s, 0, 'makanai_jozu', 1);
+      });
+      const task = play(s, 'use:makanai_jozu').tasks[0];
+      return task?.type === 'meal' ? task.remaining : null;
+    };
+    expect([2, 3, 4, 5].map(left)).toEqual([1, 1, 2, 2]);
+  });
+});

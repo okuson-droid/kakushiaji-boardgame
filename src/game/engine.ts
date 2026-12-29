@@ -53,6 +53,7 @@ import type {
   OptionKind,
   Phase,
   Reason,
+  RipeScope,
   Source,
   Target,
   Task,
@@ -176,10 +177,8 @@ const spendFlavor = (s: GameState, card: CardKey, amount: number): void => {
     player.secrets = player.secrets.map((x) => (x === secret ? { ...x, flavor } : x));
     emit(s, { type: 'flavor_changed', seat, card, delta: flavor - secret.flavor });
     if (flavor === 0) {
-      s.ripe.push({
-        card,
-        inSpace: s.inSpace && !SHELF_TIMINGS.includes(s.data.cards[card].timing),
-      });
+      const onShelf = SHELF_TIMINGS.includes(s.data.cards[card].timing);
+      s.ripe.push({ card, scope: onShelf ? 'shelf' : s.inSpace ? 'space' : 'card' });
     }
   }
 };
@@ -465,9 +464,14 @@ const resolveCardEffect = (s: GameState, task: Extract<Task, { type: 'card_effec
       s.tasks.unshift({ type: 'keep', seat, min: effect.min, max: effect.max, kept: 0 });
       return;
     case 'halve_meals':
-      return changeMeals(s, seat, (n) => Math.ceil(n / 2));
+      return changeMeals(s, seat, (n) => ({ remaining: Math.ceil(n / 2), halvedFrom: n }));
     case 'subtract_meals':
-      return changeMeals(s, seat, (n) => Math.max(effect.atLeast, n - effect.amount));
+      return changeMeals(s, seat, (n, halvedFrom) => {
+        const less = (from: number) => Math.max(effect.atLeast, from - effect.amount);
+        // 秘伝を使い切って定番になったときも、定番の分を先に引く(Q-028)。
+        if (halvedFrom === undefined) return { remaining: less(n) };
+        return { remaining: Math.ceil(less(halvedFrom) / 2), halvedFrom: less(halvedFrom) };
+      });
     case 'learn_card': {
       const cost =
         effect.cost === 'same_as_space' ? context.learnCost : amountOf(s.data, effect.cost);
@@ -530,12 +534,18 @@ const pickGoods = (s: GameState, seat: number, reason: Reason, min: number, max:
 };
 
 /** 節季の、必要な人数分を変える。 */
-const changeMeals = (s: GameState, seat: number, change: (n: number) => number): void => {
+const changeMeals = (
+  s: GameState,
+  seat: number,
+  change: (n: number, halvedFrom?: number) => { remaining: number; halvedFrom?: number },
+): void => {
   s.tasks = s.tasks.map((t) => {
     if (t.type !== 'meal' || t.seat !== seat) return t;
-    const remaining = change(t.remaining);
-    emit(s, { type: 'meals_reduced', seat, remaining });
-    return { ...t, remaining };
+    const changed = change(t.remaining, t.halvedFrom);
+    if (changed.remaining !== t.remaining) {
+      emit(s, { type: 'meals_reduced', seat, remaining: changed.remaining });
+    }
+    return { ...t, ...changed };
   });
 };
 
@@ -612,7 +622,8 @@ const useCard = (
   target: Target | null,
   context: WindowContext,
 ): void => {
-  const shelfTiming = SHELF_TIMINGS.includes(s.data.cards[source.card].timing);
+  // マスの効果の間は、その終わりまで待つ。朝駆けのように、外側で使ったカードも待つ。
+  const waits = s.inSpace || SHELF_TIMINGS.includes(s.data.cards[source.card].timing);
   s.tasks.unshift(
     ...effectsOf(s, source).map((effect): Task => ({
       type: 'card_effect',
@@ -622,7 +633,7 @@ const useCard = (
       target,
       context,
     })),
-    ...(shelfTiming ? [] : [{ type: 'settle', scope: 'now' } as const]),
+    ...(waits ? [] : [{ type: 'settle', scope: 'card' } as const]),
   );
   consume(s, seat, source);
 };
@@ -670,7 +681,7 @@ const becomeStaple = (s: GameState, task: Extract<Task, { type: 'become_staple' 
     { type: 'shelve', card, founder, dish },
     windowTask('staple_placed', turnOrder(s), context),
     { type: 'check_shelf', trigger: card },
-    { type: 'settle', scope: 'now' },
+    { type: 'settle', scope: 'shelf' },
   );
 };
 
@@ -687,7 +698,7 @@ const checkShelf = (s: GameState, trigger: CardKey): void => {
 };
 
 /** 隠し味が0になった秘伝を、定番になる処理に移す。 */
-const settleCard = (s: GameState, card: CardKey, scope: 'now' | 'space'): void => {
+const settleCard = (s: GameState, card: CardKey, scope: RipeScope): void => {
   s.ripe = s.ripe.filter((x) => x.card !== card);
   for (const [seat, player] of s.players.entries()) {
     const secret = player.secrets.find((x) => x.card === card);

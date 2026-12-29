@@ -12,7 +12,7 @@ import { cookWays, plainServes, serveWays, type CookWay, type ServeWay } from '.
 import { buildable, placeWays } from './place';
 import { effectsOf, suffix } from './sources';
 import { effectiveSeats } from './town';
-import type { GameState, Option, Task } from './types';
+import type { GameState, Option, RipeScope, Task } from './types';
 import { cookId, serveSuffix, USE_DONE, usesAt } from './uses';
 
 /** そのマスに置けるか(rules.md v0.2 6.1)。カードを組み込む置き方を含む。 */
@@ -107,8 +107,8 @@ const distinct = (dishes: readonly DishKey[]): DishKey[] =>
   DISH_KEYS.filter((dish) => dishes.includes(dish));
 
 /** 定番になるのを待っている秘伝のうち、次に処理する席の分(Q-026) */
-export const nextRipe = (state: GameState, scope: 'now' | 'space'): CardKey[] => {
-  const cards = state.ripe.filter((x) => x.inSpace === (scope === 'space')).map((x) => x.card);
+export const nextRipe = (state: GameState, scope: RipeScope): CardKey[] => {
+  const cards = state.ripe.filter((x) => x.scope === scope).map((x) => x.card);
   for (const seat of turnOrder(state)) {
     const own = playerAt(state, seat).secrets.filter((x) => cards.includes(x.card));
     if (own.length > 0) return own.map((x) => x.card);

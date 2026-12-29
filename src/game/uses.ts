@@ -21,7 +21,10 @@ const canStand = (state: GameState, seat: number, source: Source): boolean => {
   if (effect?.type !== 'ignore_seats') return false;
   const player = playerAt(state, seat);
   const swap = sourcesAt(state, seat, 'serve').some(
-    (x) => x.id !== source.id && effectsOf(state, x).some((e) => e.type === 'allow_other_dish'),
+    (x) =>
+      x.id !== source.id &&
+      effectsOf(state, x).some((e) => e.type === 'allow_other_dish') &&
+      oneSteal(state, player.coins, [source, x]),
   );
   return customersFor(state, seat).some(
     ({ order }) =>
@@ -46,6 +49,8 @@ export const targetsOf = (
   const player = playerAt(state, seat);
   const budget = player.coins - sourceCoins(state, source);
   const when = (condition: boolean): null[] => (condition ? [null] : []);
+  /** このカードと合わせて使えるか */
+  const joins = (others: readonly Source[]) => oneSteal(state, player.coins, [source, ...others]);
   const effects = effectsOf(state, source);
   const [effect] = effects;
   if (!effect) return [];
@@ -65,20 +70,24 @@ export const targetsOf = (
       });
     case 'resolve_space':
       return effect.spaces.flatMap((space) =>
-        resolveWays(state, seat, space, budget).map((ways): Target => ({
-          type: 'space',
-          space,
-          with: ways,
-        })),
+        resolveWays(state, seat, space, budget)
+          .filter(joins)
+          .map((ways): Target => ({
+            type: 'space',
+            space,
+            with: ways,
+          })),
       );
     case 'place_worker_on_market':
       if (player.unplaced === 0) return [];
       return MARKET_KEYS.flatMap((space) =>
-        placeWays(state, seat, space, budget).map((ways): Target => ({
-          type: 'space',
-          space,
-          with: ways,
-        })),
+        placeWays(state, seat, space, budget)
+          .filter(joins)
+          .map((ways): Target => ({
+            type: 'space',
+            space,
+            with: ways,
+          })),
       );
     case 'place_claim':
       return SPACE_KEYS.filter((space) => {
@@ -140,9 +149,7 @@ export const targetsOf = (
         matchesFilter(state.data, effect.dish, dish),
       ).map((dish) => ({ dish, pay: [], with: [] }));
       const ways = effect.payIngredients
-        ? cookWays(state, seat, effect.dish).filter((way) =>
-            oneSteal(state, player.coins, [source, ...way.with]),
-          )
+        ? cookWays(state, seat, effect.dish).filter((way) => joins(way.with))
         : free;
       return ways.map((way): Target => ({ type: 'cook', ...way }));
     }
@@ -152,11 +159,11 @@ export const targetsOf = (
       const usable = cookWays(state, seat, { by: 'any' }, [
         ...(state.cooking?.waived ?? []),
         effect.good,
-      ]).some((way) => state.data.dishes[way.dish].ingredients[effect.good]);
+      ]).some((way) => state.data.dishes[way.dish].ingredients[effect.good] && joins(way.with));
       return when(usable && !state.cooking?.waived.includes(effect.good));
     }
     case 'add_cook_limit':
-      return when(cookWays(state, seat).length > 0);
+      return when(cookWays(state, seat).some((way) => joins(way.with)));
     case 'ignore_seats':
       return when(effect.customers === 'all' && canStand(state, seat, source));
     default:

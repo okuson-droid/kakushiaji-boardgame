@@ -63,6 +63,12 @@ export type WindowContext = {
   candidate?: CardKey;
 };
 
+/**
+ * 使い切った秘伝が定番になる時点(Q-025・Q-039)。
+ * space: マスの効果が終わったあと、shelf: いまの定番になる処理のあと、card: カードの効果のあと
+ */
+export type RipeScope = 'card' | 'space' | 'shelf';
+
 /** 進行中の調理(8.1) */
 export type Cooking = {
   seat: number;
@@ -239,8 +245,8 @@ export type Task =
   /** マスの効果の終わり */
   | { type: 'end_space' }
   | { type: 'end_cook' }
-  /** 隠し味が0になった秘伝を定番にする。space は、マスの効果の間に使ったもの。 */
-  | { type: 'settle'; scope: 'now' | 'space' }
+  /** 隠し味が0になった秘伝を定番にする。 */
+  | { type: 'settle'; scope: RipeScope }
   | { type: 'exchange'; seat: number; min: number; max: number; given: number; reason: Reason }
   | { type: 'record'; seat: number; card: CardKey }
   | { type: 'keep'; seat: number; min: number; max: number; kept: number }
@@ -274,7 +280,8 @@ export type Task =
       optional: boolean;
     }
   | { type: 'start_meal' }
-  | { type: 'meal'; seat: number; remaining: number }
+  /** halvedFrom は、半分にする前の人数分。あとから定番で減るときの計算に使う(Q-028)。 */
+  | { type: 'meal'; seat: number; remaining: number; halvedFrom?: number }
   | { type: 'cleanup' }
   | { type: 'finish_round' };
 
@@ -313,7 +320,7 @@ export type GameState = {
   /** 奉公人を置いてから、そのマスの効果が終わるまでの間か */
   inSpace: boolean;
   /** 隠し味が0になり、定番になるのを待っている秘伝(Q-025) */
-  ripe: { card: CardKey; inSpace: boolean }[];
+  ripe: { card: CardKey; scope: RipeScope }[];
   tasks: Task[];
   pending: Pending | null;
   /** 直前の createGame または applyMove で起きた出来事 */
