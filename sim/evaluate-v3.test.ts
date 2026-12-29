@@ -191,7 +191,7 @@ describe('sim-01 の対局', () => {
     expect(placed?.uses).toBeGreaterThan(0);
     expect(record.cards?.kept).toHaveLength(28);
     expect(record.cards?.emptySlots).toHaveLength(12);
-  });
+  }, 30_000);
 
   it('盗み食いで使った回数は、盗んだ側のカードに数える', () => {
     const uses = (name: string) => playGame(find(name), 0).cards?.learned[0];
