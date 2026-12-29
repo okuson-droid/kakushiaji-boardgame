@@ -193,6 +193,14 @@ describe('sim-01 の対局', () => {
     expect(record.cards?.emptySlots).toHaveLength(12);
   });
 
+  it('盗み食いで使った回数は、盗んだ側のカードに数える', () => {
+    const uses = (name: string) => playGame(find(name), 0).cards?.learned[0];
+    for (const name of ['S1-D-secret-nusumigui', 'S1-D-specialty-nusumigui']) {
+      expect(uses(name)?.card).toBe('nusumigui');
+      expect(uses(name)?.uses).toBeGreaterThan(0);
+    }
+  }, 30_000);
+
   it('S1-F: 縛った席だけが、決まりのとおりに覚える', () => {
     const learned = (name: string) => {
       const record = playGame(find(name), 0);

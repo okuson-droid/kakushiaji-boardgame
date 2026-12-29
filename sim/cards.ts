@@ -35,6 +35,13 @@ export type CardRecord = {
   emptySlots: number[];
 };
 
+/** 他の席の秘伝を使うカード(盗み食い) */
+const copierOf = (s: GameState): CardKey => {
+  const card = CARD_KEYS.find((x) => s.data.cards[x].timing === 'copied');
+  if (!card) throw new Error('他の席の秘伝を使うカードがない');
+  return card;
+};
+
 /** 出来事から、カードの記録を作る。 */
 export const cardObserver = (initial: GameState, setup?: { setup: CardSetup; seat: number }) => {
   const record: CardRecord = {
@@ -90,11 +97,14 @@ export const cardObserver = (initial: GameState, setup?: { setup: CardSetup; sea
           break;
         }
         case 'card_used': {
-          const { via, card } = e.source;
-          if (via === 'own') {
+          const { via } = e.source;
+          // 盗んで使ったときは、盗まれた秘伝ではなく、盗んだ側のカードの1回と数える。
+          const stolen = via === 'steal' || via === 'staple_steal';
+          const card = stolen ? copierOf(s) : e.source.card;
+          if (via === 'own' || via === 'steal') {
             const used = inPlay(e.seat, card);
             if (used) used.uses += 1;
-          } else if (via === 'staple') {
+          } else {
             record.stapleUses[card] = (record.stapleUses[card] ?? 0) + 1;
           }
           break;
