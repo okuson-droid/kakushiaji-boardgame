@@ -54,7 +54,7 @@ const canStillCook = (view: GameView, player: PlayerView): boolean =>
   view.phase === 'work' && !player.kitchenUsed && player.unplaced > 0;
 
 /** v2 の7項(3.1)。次のラウンドのスタートプレイヤーが自分になる見込み(0〜1)。 */
-const nextStartChance = (
+export const nextStartChance = (
   view: GameView,
   seat: number,
   crossed: boolean,

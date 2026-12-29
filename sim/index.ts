@@ -1,6 +1,8 @@
 // sim/run.mjs から読む入口
 import { DATA_VERSION, DEFAULT_DATA } from '../src/data';
+import { compareField, compareStaple, summarizeCards } from './cards';
 import { WEIGHTS, WEIGHTS_V2 } from './evaluate';
+import { WEIGHTS_V3 } from './evaluate-v3';
 import {
   COMPARISONS_00B,
   COMPARISONS_00C,
@@ -8,10 +10,15 @@ import {
   EXPERIMENTS,
   EXPERIMENTS_00B,
   EXPERIMENTS_00C,
+  EXPERIMENTS_01,
   EXPERIMENTS_V,
+  FIELD_SETUPS,
+  STAPLE_SETUPS,
+  SWAPS_01,
   TIMING,
   TIMING_00B,
   TIMING_00C,
+  TIMING_01,
   TIMING_V,
   type Batch,
 } from './experiments';
@@ -105,5 +112,49 @@ export const SUITES: Record<string, Suite> = {
         }),
       ),
     }),
+  },
+  'sim-01': {
+    timing: TIMING_01,
+    experiments: EXPERIMENTS_01,
+    summarize: withTurnOrder,
+    result: (batches, experiments, records) => {
+      const { rounds } = DEFAULT_DATA.rules;
+      const compare = <T>(
+        experiment: string,
+        base: string,
+        f: (a: GameRecord[], b: GameRecord[]) => T,
+      ) => {
+        const one = records.get(experiment);
+        const other = records.get(base);
+        return one && other ? [f(one, other)] : [];
+      };
+      // カードごとの実験は数が多いので、基準との差だけを保存する。
+      const perCard = (name: string) => /^S1-[DE]-(?!self$)/.test(name);
+      return {
+        dataVersion: DATA_VERSION,
+        weights: WEIGHTS_V3,
+        batches,
+        experiments: Object.fromEntries(
+          Object.entries(experiments).filter(([name]) => !perCard(name)),
+        ),
+        anomalies: Object.fromEntries(
+          [...records].map(([name, gs]) => [name, gs.filter((g) => g.anomaly !== null).length]),
+        ),
+        cards: Object.fromEntries(
+          [...records]
+            .filter(([name]) => !perCard(name))
+            .map(([name, gs]) => [name, summarizeCards(gs, seasonEnds, rounds)]),
+        ),
+        swaps: Object.fromEntries(
+          SWAPS_01.flatMap(({ experiment, base }) =>
+            compare(experiment, base, (a, b) => [experiment, { base, ...compareSwap(a, b) }]),
+          ),
+        ),
+        field: FIELD_SETUPS.flatMap(({ name }) => compare(name, 'S1-D-self', compareField)),
+        staples: STAPLE_SETUPS.flatMap(({ name, setup }) =>
+          compare(name, 'S1-E-self', (a, b) => compareStaple(a, b, setup.card)),
+        ),
+      };
+    },
   },
 };

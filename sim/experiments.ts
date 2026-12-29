@@ -1,12 +1,17 @@
 // 実験の一覧(指示書 sim-00 の4章と、指示書 sim-00b の4章)
-import type { PlayerCount } from '../src/data';
+import { CARDS, CARD_KEYS, type PlayerCount } from '../src/data';
+import type { LearnRule } from './agents';
+import type { CardSetup } from './card-setup';
+import type { WeightsV3 } from './evaluate-v3';
 import type { Relaxation, Variant } from './variants';
 
 export type AgentSpec =
   | { type: 'random' }
   | { type: 'greedy'; turnOrder?: number }
   /** 評価関数 v2。turnOrder は手番順の重み w、haste は調理を急ぐ重み u(省くと 0.1)、risk は先手を失う見込み r(省くと 0) */
-  | { type: 'greedy2'; turnOrder: number; haste?: number; risk?: number };
+  | { type: 'greedy2'; turnOrder: number; haste?: number; risk?: number }
+  /** 評価関数 v3(sim-01)。rule は、名物の出し方を縛る試行 */
+  | { type: 'greedy3'; weights?: Partial<WeightsV3>; rule?: LearnRule };
 export type Batch = {
   experiment: string;
   players: PlayerCount;
@@ -21,6 +26,10 @@ export type Batch = {
   variant?: Variant;
   /** 取り合いをゆるめる試行(sim-00c) */
   relax?: Relaxation[];
+  /** カードありで打つ(sim-01) */
+  cards?: true;
+  /** 場に置くカードか、入れ替える初期定番(sim-01) */
+  setup?: CardSetup;
 };
 
 const random: AgentSpec = { type: 'random' };
@@ -209,3 +218,54 @@ export const COMPARISONS_00C = [...new Set(EXPERIMENTS_00C.map((b) => b.experime
     return experiment === base ? [] : [{ experiment, base, swap: one !== undefined }];
   },
 );
+
+/** 全カード(sim-01) */
+const v3: AgentSpec = { type: 'greedy3' };
+const withCards = (batches: Batch[]): Batch[] => batches.map((b) => ({ ...b, cards: true }));
+const ruled = (rule: LearnRule): AgentSpec => ({ type: 'greedy3', rule });
+const SEED_B1 = 24161225;
+const SEED_C4 = 24261225;
+const SEED_D = 24461225;
+const SEED_E = 24561225;
+const GAMES_D = 200;
+const GAMES_E = 100;
+
+export const TIMING_01: Batch[] = withCards(same('S1-A', v3, 4, 24061225, 20));
+
+/** S1-D の置き方 */
+export const FIELD_SETUPS: { name: string; setup: CardSetup }[] = CARD_KEYS.flatMap((card) =>
+  (['specialty', 'secret'] as const).map((as) => ({
+    name: `S1-D-${as}-${card}`,
+    setup: { type: 'field', card, as },
+  })),
+);
+/** S1-E の入れ替え方。覚えるときに記すカードは、初期定番にできない。 */
+export const STAPLE_SETUPS: { name: string; setup: CardSetup }[] = CARD_KEYS.filter(
+  (card) => CARDS[card].onLearn === null,
+).map((card) => ({ name: `S1-E-${card}`, setup: { type: 'staple', card } }));
+
+export const EXPERIMENTS_01: Batch[] = withCards([
+  // 名前の最後の self は、入れ替えない対局(基準)である。
+  ...oneSeat('S1-B1-self', v2(5), v2(5), SEED_B1, 250),
+  ...oneSeat('S1-B1-v3', v3, v2(5), SEED_B1, 250),
+  ...oneSeat('S1-C-4', v3, v3, SEED_C4, 250),
+  ...oneSeat('S1-B2-v2', v2(5), v3, SEED_C4, 250),
+  ...same('S1-C-3', v3, 3, 24361225, 500),
+  ...oneSeat('S1-F1', ruled('no_specialty'), v3, SEED_C4, 250),
+  ...oneSeat('S1-F2', ruled('specialty_first'), v3, SEED_C4, 250),
+  ...oneSeat('S1-F3', ruled('specialty_late'), v3, SEED_C4, 250),
+  ...same('S1-D-self', v3, 4, SEED_D, GAMES_D),
+  ...FIELD_SETUPS.flatMap(({ name, setup }) =>
+    same(name, v3, 4, SEED_D, GAMES_D).map((b) => ({ ...b, setup })),
+  ),
+  ...same('S1-E-self', v3, 4, SEED_E, GAMES_E),
+  ...STAPLE_SETUPS.flatMap(({ name, setup }) =>
+    same(name, v3, 4, SEED_E, GAMES_E).map((b) => ({ ...b, setup })),
+  ),
+]);
+
+/** 1席だけを変えた実験と、その基準 */
+export const SWAPS_01: { experiment: string; base: string }[] = [
+  { experiment: 'S1-B1-v3', base: 'S1-B1-self' },
+  ...['S1-B2-v2', 'S1-F1', 'S1-F2', 'S1-F3'].map((experiment) => ({ experiment, base: 'S1-C-4' })),
+];

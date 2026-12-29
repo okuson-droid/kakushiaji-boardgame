@@ -5,7 +5,7 @@ export { isCheckpoint, replay, undoLast } from './history';
 export { labelOf, sourceText } from './labels';
 export { finalScores, scoreBreakdown, winners, type ScoreBreakdown } from './score';
 export { createGame } from './setup';
-export { shelfSlotsOf } from './town';
+export { effectiveSeats, shelfSlotsOf } from './town';
 export { viewFor, type GameView, type PlayerView, type Progress } from './view';
 export type {
   GameConfig,

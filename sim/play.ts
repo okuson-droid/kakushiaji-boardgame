@@ -9,7 +9,9 @@ import {
   type GameState,
   type ScoreBreakdown,
 } from '../src/game';
-import { greedyAgent, randomAgent } from './agents';
+import { cardAgent, greedyAgent, randomAgent } from './agents';
+import { applySetup } from './card-setup';
+import { cardObserver, type CardRecord } from './cards';
 import { WEIGHTS, WEIGHTS_V2 } from './evaluate';
 import type { AgentSpec, Batch } from './experiments';
 import { createRandom } from './rng';
@@ -74,6 +76,8 @@ export type GameRecord = {
   placements: number[];
   allFull: number[];
   startChanges: number;
+  /** カードありの対局だけ */
+  cards?: CardRecord;
 };
 
 const zero = <K extends string>(keys: readonly K[]) =>
@@ -95,6 +99,8 @@ const agentOf = (spec: AgentSpec) => {
       const { turnOrder, risk: startRisk = 0 } = spec;
       return greedyAgent({ ...WEIGHTS_V2, turnOrder, beforeCookingPerRival, startRisk }, 2);
     }
+    case 'greedy3':
+      return cardAgent(spec.weights, spec.rule);
   }
 };
 
@@ -104,10 +110,17 @@ export const playGame = (batch: Batch, index: number): GameRecord => {
   const agents = batch.agents.map(agentOf);
   const randoms = agents.map((_, seat) => createRandom(seed * 8 + seat + 1));
   let state = createGame(
-    { players, fixed: { staples: [], hands: agents.map(() => []) } },
+    batch.cards ? { players } : { players, fixed: { staples: [], hands: agents.map(() => []) } },
     batch.gameSeed ?? seed,
     variantData(batch.variant, batch.relax),
   );
+  // カードを置く席は、局ごとに替える(指示書 sim-01 の S1-D)。
+  const placedSeat = index % players;
+  const { setup } = batch;
+  if (setup) state = applySetup(state, setup, placedSeat);
+  const cards = batch.cards
+    ? cardObserver(state, setup ? { setup, seat: placedSeat } : undefined)
+    : null;
   const { rules, spaces: spaceDefs, dishes } = state.data;
   // 師匠の家は、カードなしでは誰も置けないので、「すべて埋まっていた」の判定から除く。
   const singles = SPACE_KEYS.filter(
@@ -135,6 +148,7 @@ export const playGame = (batch: Batch, index: number): GameRecord => {
     placements: rules.seasons.map(() => 0),
     allFull: rules.seasons.map(() => 0),
     startChanges: 0,
+    ...(cards ? { cards: cards.record } : {}),
   };
 
   const closeRound = (s: GameState) => {
@@ -231,9 +245,12 @@ export const playGame = (batch: Batch, index: number): GameRecord => {
       const { pending } = state;
       if (!pending) throw new Error('選択待ちがない');
       const options = getOptions(state);
-      const round = at(record.rounds, state.round - 1);
-      round.choices += 1;
-      round.options += options.length;
+      // 準備の選択(手札を除く)は、ラウンドの記録に数えない。
+      const round = record.rounds[state.round - 1];
+      if (round) {
+        round.choices += 1;
+        round.options += options.length;
+      }
       if (pending.kind === 'place') {
         const season = seasonOf(state.round);
         record.placements[season] = at(record.placements, season) + 1;
@@ -250,6 +267,7 @@ export const playGame = (batch: Batch, index: number): GameRecord => {
       moves.push(move);
       state = applyMove(state, move);
       observe(state);
+      cards?.observe(state);
     }
   } catch (error) {
     record.anomaly = { reason: String(error), moves };
