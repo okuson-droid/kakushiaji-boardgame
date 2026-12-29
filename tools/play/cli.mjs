@@ -130,7 +130,7 @@ const run = async (t, command, { options, plans }) => {
       const record = t.newRecord(seats, seed, options.cards === true);
       fs.mkdirSync(dir, { recursive: true });
       write(game, record);
-      const cards = options.cards ? 'カードあり(効果は未実装)' : 'カードなし';
+      const cards = options.cards ? 'カードあり' : 'カードなし';
       return `対局「${game}」を作りました。${cards}。${seats.map((kind, i) => `席${i}=${kind}`).join(' ')}`;
     }
     case 'show':
