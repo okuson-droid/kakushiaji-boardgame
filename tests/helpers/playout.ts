@@ -9,9 +9,11 @@ import {
   isGameOver,
   replay,
   scoreBreakdown,
+  shelfSlotsOf,
   viewFor,
   type GameState,
 } from '../../src/game';
+import { cookableDishes } from '../../src/game/helpers';
 import { createRng, randomInt } from '../../src/game/rng';
 import { testData } from './state';
 
@@ -24,6 +26,8 @@ const checkInvariants = (s: GameState): void => {
     ...s.undealt,
     ...s.retired,
     ...s.shelf.map((x) => x.card),
+    // 定番棚か秘伝に置く前の処理で、ほかのカードの選択が入っている間
+    ...s.tasks.flatMap((t) => (t.type === 'shelve' || t.type === 'enter_secret' ? [t.card] : [])),
     ...s.players.flatMap((pl) => [
       ...pl.hand,
       ...pl.rejected,
@@ -31,14 +35,25 @@ const checkInvariants = (s: GameState): void => {
       ...pl.specialties.map((x) => x.card),
     ]),
   ];
-  const customers = [...s.customerRow, ...s.customerDeck, ...s.customerDiscard];
+  const customers = [
+    ...s.customerRow,
+    ...s.customerDeck,
+    ...s.customerDiscard,
+    ...s.tomorrow,
+    ...s.players.flatMap((pl) => pl.front.map((c) => c.order)),
+    // 「引き札」で見ている間の客
+    ...s.tasks.flatMap((t) => (t.type === 'peek' || t.type === 'put_back' ? t.cards : [])),
+    ...s.tasks.flatMap((t) => (t.type === 'put_back' ? t.ordered : [])),
+  ];
   const counts = DISH_KEYS.map((dish) => customers.filter((c) => c === dish).length);
   const placedBy = Object.values(s.placed).flat();
   const { rules } = s.data;
   const problems = [
     cards.sort().join() !== SORTED_CARDS && 'カード44枚の所在',
     counts.join() !== CUSTOMER_TOTAL && '客カード48枚の所在',
-    s.shelf.length > s.shelfSlots && '定番棚の枠数',
+    // 廃れる処理は、定番を置いたあとの選択待ちを挟む。
+    s.shelf.length > shelfSlotsOf(s) + 1 && '定番棚の枠数',
+    s.reservations.some((r) => !s.customerRow.includes(r.order)) && '予約の札の客がいない',
     Object.values(s.piles).some((n) => n < 0) && '溜まりが負',
     ...s.players.flatMap((pl, seat) => [
       pl.coins < 0 && '金が負',
@@ -46,10 +61,9 @@ const checkInvariants = (s: GameState): void => {
       Object.values(pl.dishes).some((n) => n < 0) && '料理が負',
       pl.unplaced + placedBy.filter((x) => x === seat).length + Number(pl.kitchenUsed) !==
         pl.workers && '奉公人の数',
-      pl.workers + pl.joining > Math.min(pl.seats, rules.maxWorkers) && '雇った人数',
+      pl.workers + pl.joining > rules.maxWorkers && '雇った人数',
       pl.seats > rules.maxSeats && '席の上限',
       pl.stoves > rules.maxStoves && 'かまどの上限',
-      pl.served > pl.seats && '迎えた客の数',
       pl.secrets.length > rules.maxSecrets && '秘伝の枚数',
       pl.specialties.length > rules.maxSpecialties && '名物の枚数',
     ]),
@@ -78,8 +92,50 @@ const freeze = (value: unknown): void => {
   Object.values(value).forEach(freeze);
 };
 
+/** カードの使われ方。秘伝・名物・定番のどれとして効いたか。 */
+export type Seen = Set<string>;
+
+const recordUses = (seen: Seen, s: GameState): void => {
+  for (const { card } of s.shelf) {
+    // ずっと効く定番は、棚にあることで数える。
+    if (s.data.cards[card].staple.timing === 'always') seen.add(`staple:${card}`);
+  }
+  for (const e of s.events) {
+    if (e.type !== 'card_used') continue;
+    const { card, via } = e.source;
+    if (via === 'staple') seen.add(`staple:${card}`);
+    if (via === 'staple_steal') seen.add('staple:nusumigui');
+    const own = via === 'own' ? card : via === 'steal' ? 'nusumigui' : null;
+    if (own === null) continue;
+    const isSpecialty = s.players[e.seat]?.specialties.some((x) => x.card === own);
+    seen.add(`${isSpecialty ? 'specialty' : 'secret'}:${own}`);
+  }
+};
+
+export const allUses = CARD_KEYS.flatMap((card) => [
+  `secret:${card}`,
+  `specialty:${card}`,
+  `staple:${card}`,
+]).sort();
+
+/**
+ * 一様な乱択では、3皿以上出す、常連を5種類集めるなどの条件にほとんど届かない。
+ * 奇数のシードでは、「終える」を避け、かまどを増やして料理を出す手に寄せる。
+ */
+const eager = (state: GameState, moves: string[]): string[] => {
+  const me = state.players[state.pending?.player ?? 0];
+  const canCook = me !== undefined && cookableDishes(state.data, me).length > 1;
+  const useful = moves.filter((id) => !id.endsWith(':done') && (canCook || id !== 'place:kitchen'));
+  const builds = useful.filter((id) =>
+    /^place:(carpenter:stove|plasterer:stove|kitchen|master)|^serve:/.test(id),
+  );
+  return builds.length > 0
+    ? [...builds, ...builds, ...builds, ...useful.filter((id) => !id.startsWith('serve:'))]
+    : useful;
+};
+
 /** 1局を最後まで打つ。異常があれば、シードと手の列を添えて落ちる。 */
-export const checkPlayout = (players: PlayerCount, seed: number): void => {
+export const checkPlayout = (players: PlayerCount, seed: number, seen: Seen): void => {
   const rng = createRng(seed + 1_000_000);
   const moves: string[] = [];
   try {
@@ -92,12 +148,24 @@ export const checkPlayout = (players: PlayerCount, seed: number): void => {
         throw new Error('選択肢 ID の重複');
       }
       if (moves.length >= MAX_MOVES) throw new Error('終局しない');
-      const move = options[randomInt(rng, options.length)]?.id ?? '';
+      const candidates =
+        seed % 2 === 1
+          ? eager(
+              state,
+              options.map((o) => o.id),
+            )
+          : options.map((o) => o.id);
+      const move = candidates[randomInt(rng, candidates.length)] ?? '';
       moves.push(move);
       // 凍結した state に書き込むと例外になるので、引数を変えないことを確かめられる。
       freeze(state);
+      if (moves.length % 40 === 0) {
+        // 選ばなかったものも含めて、出した選択肢はすべて適用できる。
+        for (const option of options) checkInvariants(applyMove(state, option.id));
+      }
       state = applyMove(state, move);
       checkInvariants(state);
+      recordUses(seen, state);
       if (moves.length % 25 === 0) {
         checkSecrecy(state);
         state = JSON.parse(JSON.stringify(state)) as GameState;

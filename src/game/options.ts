@@ -3,68 +3,37 @@ import {
   DISH_KEYS,
   GOOD_KEYS,
   SPACE_KEYS,
+  type CardKey,
   type DishKey,
-  type SpaceBlock,
   type SpaceKey,
 } from '../data';
-import { canPay, cookableDishes, playerAt } from './helpers';
-import type { GameState, Option, PlayerState, Task } from './types';
+import { cookableDishes, ingredientsOf, playerAt, turnOrder } from './helpers';
+import { cookWays, plainServes, serveWays, type CookWay, type ServeWay } from './kitchen';
+import { buildable, placeWays } from './place';
+import { effectsOf, suffix } from './sources';
+import { effectiveSeats } from './town';
+import type { GameState, Option, Task } from './types';
+import { cookId, serveSuffix, USE_DONE, usesAt } from './uses';
 
-/** 上限まで増やしていない設備 */
-const buildable = (state: GameState, player: PlayerState): ('seat' | 'stove')[] => {
-  const { maxSeats, maxStoves } = state.data.rules;
-  const result: ('seat' | 'stove')[] = [];
-  if (player.seats < maxSeats) result.push('seat');
-  if (player.stoves < maxStoves) result.push('stove');
-  return result;
-};
-
-const isBlocked = (
-  state: GameState,
-  player: PlayerState,
-  space: SpaceKey,
-  block: SpaceBlock,
-): boolean => {
-  const hired = player.workers + player.joining;
-  switch (block.type) {
-    case 'cannot_pay_cost':
-      return !canPay(state.data, player, state.data.spaces[space].cost);
-    case 'seats_and_stoves_full':
-      return buildable(state, player).length === 0;
-    case 'hired_at_least_seats':
-      return hired >= player.seats;
-    case 'hired_at_max':
-      return hired >= state.data.rules.maxWorkers;
-    case 'hand_empty':
-      return player.hand.length === 0;
-    case 'no_cookable_dish':
-      return cookableDishes(state.data, player).length === 0;
-  }
-};
-
-/** そのマスに置けるか(rules.md v0.2 6.1) */
-export const canPlace = (state: GameState, seat: number, space: SpaceKey): boolean => {
-  const def = state.data.spaces[space];
-  const player = playerAt(state, seat);
-  if (state.round < def.opensAtRound) return false;
-  if (space === 'kitchen') {
-    if (player.kitchenUsed) return false;
-  } else if (def.capacity === 'one' && state.placed[space].length > 0) {
-    return false;
-  }
-  return !def.blocks.some((block) => isBlocked(state, player, space, block));
-};
+/** そのマスに置けるか(rules.md v0.2 6.1)。カードを組み込む置き方を含む。 */
+export const canPlace = (state: GameState, seat: number, space: SpaceKey): boolean =>
+  placeWays(state, seat, space).length > 0;
 
 const placeOptions = (state: GameState, seat: number): Option[] =>
-  SPACE_KEYS.filter((space) => canPlace(state, seat, space)).flatMap((space): Option[] => {
+  SPACE_KEYS.flatMap((space) => {
+    const ways = placeWays(state, seat, space);
+    if (ways.length === 0) return [];
     const choosesBuild = state.data.spaces[space].effects.some((e) => e.type === 'choose_one');
-    if (!choosesBuild) return [{ id: `place:${space}`, kind: 'place', space, build: null }];
-    return buildable(state, playerAt(state, seat)).map((build) => ({
-      id: `place:${space}:${build}`,
-      kind: 'place',
-      space,
-      build,
-    }));
+    const builds = choosesBuild ? buildable(state, playerAt(state, seat)) : [null];
+    return builds.flatMap((build) =>
+      ways.map((sources): Option => ({
+        id: `place:${space}${build === null ? '' : `:${build}`}${suffix(sources)}`,
+        kind: 'place',
+        space,
+        build,
+        with: sources,
+      })),
+    );
   });
 
 const learnOptions = (state: GameState, task: Extract<Task, { type: 'learn' }>): Option[] => {
@@ -92,17 +61,59 @@ const learnOptions = (state: GameState, task: Extract<Task, { type: 'learn' }>):
   return options;
 };
 
-const cookOption = (dish: DishKey): Option => ({ id: `cook:${dish}`, kind: 'cook', dish });
+const cookOption = (state: GameState, way: CookWay): Option => ({
+  id: `cook:${cookId(state, way)}`,
+  kind: 'cook',
+  ...way,
+});
 
-/** 出せる料理と客の組。同じ注文の客は1つにまとめる。 */
+const COOK_DONE: Option = { id: 'cook:done', kind: 'cook', dish: null };
+const SERVE_DONE: Option = { id: 'serve:done', kind: 'serve', dish: null, order: null };
+
+const serveOption = (state: GameState, way: ServeWay): Option => ({
+  id: `serve:${way.dish}:${way.order}${way.from === 'row' ? '' : `:${way.from}`}${serveSuffix(state, way.with)}`,
+  kind: 'serve',
+  ...way,
+});
+
+const cookOptions = (
+  state: GameState,
+  { seat, made }: Extract<Task, { type: 'cook' }>,
+): Option[] => {
+  const limit = playerAt(state, seat).stoves + (state.cooking?.extraLimit ?? 0);
+  // 皿数を増やすカードは上限に達したときだけ、薪を払わないカードはまだ作れるときだけ使える。
+  const uses = usesAt(state, seat, 'cook', {}).options.filter((option) => {
+    if (option.kind !== 'use' || option.source === null) return true;
+    const types = effectsOf(state, option.source).map((e) => e.type);
+    if (types.includes('add_cook_limit')) return made >= limit;
+    return !types.includes('waive_ingredient') || made < limit;
+  });
+  if (made >= limit && uses.length === 0) return [];
+  const ways = made < limit ? cookWays(state, seat) : [];
+  return [...ways.map((way) => cookOption(state, way)), ...uses, COOK_DONE];
+};
+
 const serveOptions = (state: GameState, seat: number): Option[] => {
   const player = playerAt(state, seat);
-  return [
-    ...DISH_KEYS.filter((dish) => player.dishes[dish] > 0 && state.customerRow.includes(dish)).map(
-      (dish): Option => ({ id: `serve:${dish}:${dish}`, kind: 'serve', dish, order: dish }),
-    ),
-    { id: 'serve:done', kind: 'serve', dish: null, order: null },
+  const options = [
+    ...serveWays(state, seat).map((way) => serveOption(state, way)),
+    ...usesAt(state, seat, 'serve', {}).options,
   ];
+  if (options.length === 0 && player.served >= effectiveSeats(state, player, 'serve')) return [];
+  return [...options, SERVE_DONE];
+};
+
+const distinct = (dishes: readonly DishKey[]): DishKey[] =>
+  DISH_KEYS.filter((dish) => dishes.includes(dish));
+
+/** 定番になるのを待っている秘伝のうち、次に処理する席の分(Q-026) */
+export const nextRipe = (state: GameState, scope: 'now' | 'space'): CardKey[] => {
+  const cards = state.ripe.filter((x) => x.inSpace === (scope === 'space')).map((x) => x.card);
+  for (const seat of turnOrder(state)) {
+    const own = playerAt(state, seat).secrets.filter((x) => cards.includes(x.card));
+    if (own.length > 0) return own.map((x) => x.card);
+  }
+  return [];
 };
 
 /** 持っている数の範囲で、size 個を選ぶ組み合わせ(種類の重複を許す)。keys の順に並べる。 */
@@ -169,22 +180,72 @@ export const optionsFor = (state: GameState, task: Task): Option[] | null => {
     }
     case 'learn':
       return learnOptions(state, task);
-    case 'cook': {
-      const player = playerAt(state, task.seat);
-      if (task.made >= player.stoves) return [];
-      return [
-        ...cookableDishes(state.data, player).map(cookOption),
-        { id: 'cook:done', kind: 'cook', dish: null },
-      ];
-    }
+    case 'cook':
+      return cookOptions(state, task);
     case 'cook_one':
-      return cookableDishes(state.data, playerAt(state, task.seat), task.filter).map(cookOption);
-    case 'serve': {
-      const player = playerAt(state, task.seat);
-      return player.served >= player.seats ? [] : serveOptions(state, task.seat);
-    }
-    case 'serve_one':
+      return cookableDishes(state.data, playerAt(state, task.seat), task.filter).map((dish) =>
+        cookOption(state, { dish, pay: ingredientsOf(state.data, dish), with: [] }),
+      );
+    case 'serve':
       return serveOptions(state, task.seat);
+    case 'serve_one':
+      return [
+        ...plainServes(state, task.seat, task.dish).map((way) => serveOption(state, way)),
+        ...(task.optional ? [SERVE_DONE] : []),
+      ];
+    case 'window': {
+      const [seat] = task.seats;
+      if (seat === undefined) return null;
+      const { auto, mandatory, options } = usesAt(
+        state,
+        seat,
+        task.timing,
+        task.context,
+        task.done,
+      );
+      if (auto || options.length === 0) return null;
+      return mandatory ? options : [...options, USE_DONE];
+    }
+    case 'exchange': {
+      const { goods } = playerAt(state, task.seat);
+      const options = GOOD_KEYS.filter((good) => goods[good] > 0).map((good): Option => ({
+        id: `give:${good}`,
+        kind: 'give',
+        good,
+      }));
+      return task.given >= task.min
+        ? [...options, { id: 'give:done', kind: 'give', good: null }]
+        : options;
+    }
+    case 'record':
+      return DISH_KEYS.map((dish) => ({ id: `record:${dish}`, kind: 'record', dish }));
+    case 'keep': {
+      const { dishes, keptDishes } = playerAt(state, task.seat);
+      const options = DISH_KEYS.filter(
+        (dish) => dishes[dish] > keptDishes.filter((x) => x === dish).length,
+      ).map((dish): Option => ({ id: `keep:${dish}`, kind: 'keep', dish }));
+      if (task.kept >= task.max || options.length === 0) return [];
+      return task.kept >= task.min
+        ? [...options, { id: 'keep:done', kind: 'keep', dish: null }]
+        : options;
+    }
+    case 'peek':
+      return [
+        ...distinct(task.cards).map((order): Option => ({
+          id: `peek:${order}`,
+          kind: 'peek',
+          order,
+        })),
+        { id: 'peek:none', kind: 'peek', order: null },
+      ];
+    case 'put_back':
+      if (task.cards.length === 0) return null;
+      return distinct(task.cards).map((order) => ({ id: `top:${order}`, kind: 'top', order }));
+    case 'settle': {
+      const cards = nextRipe(state, task.scope);
+      if (cards.length < 2) return null;
+      return cards.map((card) => ({ id: `settle:${card}`, kind: 'settle', card }));
+    }
     case 'meal':
       return task.remaining === 0 ? [] : mealOptions(state, task.seat);
     default:

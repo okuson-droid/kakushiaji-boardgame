@@ -81,10 +81,12 @@ const whyNot = (state: GameState, seat: number, move: string): string | null => 
   return null;
 };
 
+const DONE_KINDS = ['good', 'cook', 'serve', 'meal', 'use', 'give', 'keep'];
+
 /** 「終える」の手が、選べるものがなくなって自動で済んでいるか。済んでいれば読み飛ばす。 */
 const alreadyDone = (state: GameState, seat: number, move: string): boolean => {
   const [kind, answer] = move.split(':');
-  if (answer !== 'done' || !['good', 'cook', 'serve', 'meal'].includes(kind ?? '')) return false;
+  if (answer !== 'done' || !DONE_KINDS.includes(kind ?? '')) return false;
   return state.pending?.player !== seat || state.pending.kind !== kind;
 };
 

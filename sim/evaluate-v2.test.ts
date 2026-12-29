@@ -125,7 +125,7 @@ describe('評価関数 v2', () => {
   it('3.4: 仕出しの料理は、空席がなくても1皿だけ数える', () => {
     const catering = (row: GameState['customerRow']) =>
       value(
-        taskState([{ type: 'serve_one', seat: 0, space: 'catering' }], (s) => {
+        taskState([{ type: 'serve_one', seat: 0, space: 'catering', dish: null, optional: true }], (s) => {
           poor(s);
           s.customerRow = row;
           Object.assign(p(s, 0), { kitchenUsed: true, served: 2 });

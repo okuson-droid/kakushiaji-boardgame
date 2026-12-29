@@ -15,6 +15,8 @@ import {
   isGameOver,
   labelOf,
   scoreBreakdown,
+  shelfSlotsOf,
+  sourceText,
   viewFor,
   winners,
   type GameEvent,
@@ -22,6 +24,7 @@ import {
   type GameView,
   type Phase,
   type PlayerView,
+  type Progress,
 } from '../../src/game';
 import type { Preview, Session } from './session';
 
@@ -55,6 +58,7 @@ const dishesText = (data: GameData, counts: Record<DishKey, number>) =>
 
 const playerLines = (view: GameView, p: PlayerView, seat: number): string => {
   const { data } = view;
+  const used = (key: CardKey) => (p.usedCards.includes(key) ? '・使用済み' : '');
   const cards = (keys: CardKey[]) => keys.map((key) => data.cards[key].name).join('、');
   const parts = [
     `金${p.coins} 評判${p.reputation}`,
@@ -67,10 +71,23 @@ const playerLines = (view: GameView, p: PlayerView, seat: number): string => {
     parts.push(`料理 ${dishesText(data, p.dishes)}`);
   }
   if (p.secrets.length > 0) {
-    const secrets = p.secrets.map((s) => `${data.cards[s.card].name}(隠し味${s.flavor})`);
+    const secrets = p.secrets.map((s) => {
+      const dish = s.dish ? `・${data.dishes[s.dish].name}` : '';
+      return `${data.cards[s.card].name}${dish}(隠し味${s.flavor}${used(s.card)})`;
+    });
     parts.push(`秘伝 ${secrets.join('、')}`);
   }
-  if (p.specialties.length > 0) parts.push(`名物 ${cards(p.specialties.map((s) => s.card))}`);
+  if (p.specialties.length > 0)
+    parts.push(
+      `名物 ${p.specialties.map((s) => `${data.cards[s.card].name}${used(s.card) && '(使用済み)'}`).join('、')}`,
+    );
+  if (p.front.length > 0) {
+    parts.push(`自分の前の客 ${dishesText(data, tally(p.front.map((c) => c.order)))}`);
+  }
+  if (p.knownDeck.length > 0) {
+    const known = p.knownDeck.slice().reverse();
+    parts.push(`見た山札(上から) ${known.map((key) => data.dishes[key].name).join('、')}`);
+  }
   if (p.hand && p.hand.length > 0) parts.push(`手札 ${cards(p.hand)}`);
   else if (p.handCount > 0) parts.push(`手札${p.handCount}枚`);
   return `席${seat}${seat === view.viewer ? '(あなた)' : ''}: ${parts.join(' | ')}`;
@@ -91,9 +108,20 @@ const boardLines = (view: GameView): string[] => {
     `客列: ${dishesText(data, tally(view.customerRow))}(山札${view.customerDeckCount} 捨て札${view.customerDiscard.length})`,
     `置かれた奉公人: ${placed.join(' ') || 'なし'}`,
   ];
+  if (view.tomorrow.length > 0) lines.push(`明日の客: ${dishesText(data, tally(view.tomorrow))}`);
+  if (view.reservations.length > 0) {
+    const tags = view.reservations.map((r) => `${data.dishes[r.order].name}=席${r.seat}`);
+    lines.push(`予約の札: ${tags.join(' ')}`);
+  }
+  if (view.claims.length > 0) {
+    const tags = view.claims.map((c) => `${data.spaces[c.space].name}=席${c.seat}(金${c.toll})`);
+    lines.push(`縄張りの札: ${tags.join(' ')}`);
+  }
   if (view.shelf.length > 0) {
-    const shelf = view.shelf.map((s) => data.cards[s.card].name).join('、');
-    lines.push(`定番棚(古い順、枠${view.shelfSlots}): ${shelf}`);
+    const shelf = view.shelf
+      .map((s) => data.cards[s.card].name + (s.dish ? `(${data.dishes[s.dish].name})` : ''))
+      .join('、');
+    lines.push(`定番棚(古い順、枠${shelfSlotsOf(view)}): ${shelf}`);
   }
   return lines;
 };
@@ -161,6 +189,30 @@ const eventText = (data: GameData, e: GameEvent): string | null => {
       return `スタートプレイヤーが席${e.seat}になった`;
     case 'shelf_slots_changed':
       return `定番棚の枠が${e.slots}になった`;
+    case 'card_used':
+      return `席${e.seat}: ${sourceText(data, e.source)}を使った`;
+    case 'flavor_changed':
+      return `席${e.seat}: 「${data.cards[e.card].name}」の隠し味${signed(e.delta)}`;
+    case 'dish_recorded':
+      return `席${e.seat}: 「${data.cards[e.card].name}」に${dish(e.dish)}を記した`;
+    case 'retire_candidate_changed':
+      return `席${e.seat}: 廃れる候補を「${data.cards[e.card].name}」に変えた`;
+    case 'space_claimed':
+      return `席${e.seat}: ${data.spaces[e.space].name}に縄張りの札を置いた`;
+    case 'customer_reserved':
+      return `席${e.seat}: ${dish(e.order)}の客を予約した`;
+    case 'customer_held':
+      return `席${e.seat}: ${dish(e.order)}の客を自分の前に置いた`;
+    case 'customers_peeked':
+      return `席${e.seat}: 山札の客を見た(上から ${e.orders.map(dish).join('、') || 'なし'})`;
+    case 'tomorrow_revealed':
+      return `明日の客: ${dishesText(data, tally(e.orders))}`;
+    case 'dish_sold':
+      return `席${e.seat}: ${dish(e.dish)}を売った`;
+    case 'dish_kept':
+      return `席${e.seat}: ${dish(e.dish)}を取っておいた`;
+    case 'meals_reduced':
+      return `席${e.seat}: まかないが${e.remaining}人分になった`;
     case 'game_ended':
       return '終局';
     case 'turn_started':
@@ -217,13 +269,49 @@ export const scoreText = (state: GameState): string => {
 const optionLines = (state: GameState): string[] =>
   getOptions(state).map((option) => `  ${option.id} … ${labelOf(state, option)}`);
 
+const timingText = (
+  data: GameData,
+  { timing, context }: Extract<Progress, { type: 'window' }>,
+): string => {
+  const card = (key: CardKey | undefined) => (key ? `「${data.cards[key].name}」` : 'カード');
+  switch (timing) {
+    case 'round_start':
+      return '開始フェイズの終わり';
+    case 'turn_start':
+      return '手番のはじめ';
+    case 'market':
+      return '市場に置いたあと';
+    case 'before_cook':
+      return '調理のはじめ';
+    case 'after_serve':
+      return '客に出したあと';
+    case 'learned':
+      return `${card(context.learned)}を覚えたあと`;
+    case 'work_end':
+      return '仕事フェイズの終わり';
+    case 'meal':
+      return '節季の支払いの前';
+    case 'cleanup':
+      return '片付けのはじめ';
+    case 'own_secret_became_staple':
+      return `自分の${card(context.trigger)}が定番になる`;
+    case 'staple_placed':
+      return `${card(context.trigger)}が定番になった`;
+    case 'retire':
+      return `${card(context.candidate)}が廃れるところ`;
+    default:
+      return 'カードを使えるとき';
+  }
+};
+
 const progressText = (view: GameView): string => {
   const { progress } = view;
   if (progress?.type === 'cook') {
-    const stoves = view.players[progress.seat]?.stoves ?? 0;
+    const stoves = (view.players[progress.seat]?.stoves ?? 0) + (view.cooking?.extraLimit ?? 0);
     return `調理中(${progress.made}/${stoves}皿)`;
   }
   if (progress?.type === 'meal') return `まかないの残り${progress.remaining}人分`;
+  if (progress?.type === 'window') return timingText(view.data, progress);
   return '';
 };
 

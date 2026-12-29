@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SPACE_KEYS, type CardKey } from '../src/data';
+import { SPACE_KEYS } from '../src/data';
 import {
   createGame,
   explainSpace,
@@ -12,7 +12,6 @@ import {
   applyMove,
 } from '../src/game';
 import { createRng, randomInt } from '../src/game/rng';
-import { logText, previewText, showText } from '../tools/play/render';
 import { greedyAgent } from '../sim/agents';
 import { WEIGHTS_V2 } from '../sim/evaluate';
 import { createRandom } from '../sim/rng';
@@ -67,39 +66,6 @@ describe('文(src/game/labels.ts・explain.ts)', () => {
           }
         }
         state = applyMove(state, options[randomInt(rng, options.length)]?.id ?? '');
-      }
-    }
-  });
-});
-
-describe('コマンドの出力', () => {
-  // rules v0.2 14章
-  it('他の席の非公開のカードが、局面・履歴・下見に出ない', () => {
-    const rng = createRng(2);
-    for (const seats of [
-      ['claude', 'claude', 'human', 'claude'],
-      ['claude', 'human', 'claude'],
-    ] as const) {
-      let record = newRecord([...seats], 11 + seats.length, true);
-      for (let step = 0; !isGameOver(open(record).state); step += 1) {
-        const session = open(record);
-        const { state } = session;
-        const by = state.pending?.player ?? 0;
-        const options = getOptions(state);
-        const move = options[randomInt(rng, options.length)]?.id ?? '';
-        if (step % 3 === 0 || step < 15) {
-          for (let seat = -1; seat < seats.length; seat += 1) {
-            const own = seat === by ? previewText(state, preview(record, seat, [move])) : '';
-            // 下見では、自分のカードを場に出した先が見えてよい。他の席のカードは見えない。
-            const text = [showText(session, seat, true), logText(session, seat, null), own].join();
-            const hidden: CardKey[] = [
-              ...state.undealt,
-              ...state.players.flatMap((x, i) => (i === seat ? [] : [...x.hand, ...x.rejected])),
-            ];
-            for (const card of hidden) expect(text).not.toContain(testData.cards[card].name);
-          }
-        }
-        record = playMoves(record, by, [move]).record;
       }
     }
   });

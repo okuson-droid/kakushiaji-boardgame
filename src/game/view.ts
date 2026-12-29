@@ -1,6 +1,6 @@
 // 席ごとに見せてよい情報(rules.md v0.2 14章)
-import type { CardKey } from '../data';
-import type { GameState, OptionKind, Pending, PlayerState } from './types';
+import type { CardKey, Timing } from '../data';
+import type { GameState, OptionKind, Pending, PlayerState, WindowContext } from './types';
 
 export type PlayerView = Omit<PlayerState, 'hand' | 'rejected'> & {
   handCount: number;
@@ -13,7 +13,8 @@ export type PlayerView = Omit<PlayerState, 'hand' | 'rejected'> & {
 export type Progress =
   | { type: 'cook'; seat: number; made: number }
   | { type: 'serve'; seat: number }
-  | { type: 'meal'; seat: number; remaining: number };
+  | { type: 'meal'; seat: number; remaining: number }
+  | { type: 'window'; seat: number; timing: Timing; context: WindowContext };
 
 export type GameView = Omit<
   GameState,
@@ -25,11 +26,12 @@ export type GameView = Omit<
   undealtCount: number;
   players: PlayerView[];
   progress: Progress | null;
-  /** 他の席の、手札が分かる選択待ちでは、選択肢を空にする。 */
+  /** 他の席の、手札や見た客が分かる選択待ちでは、選択肢を空にする。 */
   pending: Pending | null;
 };
 
-const REVEALS_HAND: readonly OptionKind[] = ['remove_card', 'learn'];
+/** 選択肢から、手札か、見た客が分かる選択待ち */
+const REVEALS_SECRET: readonly OptionKind[] = ['remove_card', 'learn', 'peek', 'top'];
 
 const progressOf = (state: GameState): Progress | null => {
   const task = state.tasks[0];
@@ -40,6 +42,13 @@ const progressOf = (state: GameState): Progress | null => {
       return { type: 'serve', seat: task.seat };
     case 'meal':
       return { type: 'meal', seat: task.seat, remaining: task.remaining };
+    case 'window':
+      return {
+        type: 'window',
+        seat: task.seats[0] ?? 0,
+        timing: task.timing,
+        context: task.context,
+      };
     default:
       return null;
   }
@@ -48,7 +57,7 @@ const progressOf = (state: GameState): Progress | null => {
 /** その席に見せてよい情報だけを返す。返り値は state と中身を共有するので、書き換えない。 */
 export const viewFor = (state: GameState, seat: number): GameView => {
   const { rng: _rng, customerDeck, undealt, players, tasks: _tasks, pending, ...open } = state;
-  const hidden = pending && pending.player !== seat && REVEALS_HAND.includes(pending.kind);
+  const hidden = pending && pending.player !== seat && REVEALS_SECRET.includes(pending.kind);
   return {
     ...open,
     viewer: seat,
@@ -59,6 +68,7 @@ export const viewFor = (state: GameState, seat: number): GameView => {
       handCount: player.hand.length,
       hand: i === seat ? player.hand : null,
       rejected: i === seat ? player.rejected : null,
+      knownDeck: i === seat ? player.knownDeck : [],
     })),
     progress: progressOf(state),
     pending: hidden ? { ...pending, options: [] } : pending,

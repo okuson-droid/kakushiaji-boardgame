@@ -3,7 +3,7 @@ import {
   DISH_KEYS,
   GOOD_KEYS,
   type Amount,
-  type Cost,
+  type CardKey,
   type DishFilter,
   type DishKey,
   type GameData,
@@ -28,6 +28,17 @@ export const cloneState = (state: GameState): GameState => {
     shelf: state.shelf.slice(),
     retired: state.retired.slice(),
     undealt: state.undealt.slice(),
+    tomorrow: state.tomorrow.slice(),
+    reservations: state.reservations.slice(),
+    claims: state.claims.slice(),
+    ripe: state.ripe.slice(),
+    cooking: state.cooking && {
+      ...state.cooking,
+      waived: state.cooking.waived.slice(),
+      standing: state.cooking.standing.slice(),
+      usedStaples: state.cooking.usedStaples.slice(),
+      served: { ...state.cooking.served },
+    },
     players: state.players.map((player) => ({
       ...player,
       goods: { ...player.goods },
@@ -37,6 +48,11 @@ export const cloneState = (state: GameState): GameState => {
       secrets: player.secrets.slice(),
       specialties: player.specialties.slice(),
       regulars: { ...player.regulars },
+      usedCards: player.usedCards.slice(),
+      usedStaples: player.usedStaples.slice(),
+      front: player.front.slice(),
+      keptDishes: player.keptDishes.slice(),
+      knownDeck: player.knownDeck.slice(),
     })),
     tasks: state.tasks.slice(),
     events: [],
@@ -93,24 +109,12 @@ export const changeGoods = (
   emit(s, { type: 'goods_changed', seat, good, delta, reason });
 };
 
-/** 段階2で扱う費用(金と品物を共通の置き場に払う)。段階3で支払い先を足す。 */
-export const canPay = (data: GameData, player: PlayerState, costs: Cost[]): boolean =>
-  costs.every((cost) =>
-    cost.type === 'coins'
-      ? player.coins >= amountOf(data, cost.amount)
-      : player.goods[cost.good] >= amountOf(data, cost.amount),
-  );
-
-export const payCosts = (s: GameState, seat: number, costs: Cost[], reason: Reason): void => {
-  for (const cost of costs) {
-    const amount = amountOf(s.data, cost.amount);
-    if (cost.type === 'goods') changeGoods(s, seat, cost.good, -amount, reason);
-    else if (cost.to === 'supply') changeCoins(s, seat, -amount, reason);
-    else throw new Error(`支払い先は段階3で扱う: ${cost.to}`);
-  }
-};
-
-const matchesFilter = (data: GameData, filter: DishFilter, dish: DishKey): boolean => {
+export const matchesFilter = (
+  data: GameData,
+  filter: DishFilter,
+  dish: DishKey,
+  recorded: DishKey | null = null,
+): boolean => {
   switch (filter.by) {
     case 'any':
       return true;
@@ -119,28 +123,37 @@ const matchesFilter = (data: GameData, filter: DishFilter, dish: DishKey): boole
     case 'not_category':
       return !data.dishes[dish].categories.includes(filter.category);
     case 'recorded':
-      throw new Error('記した料理は段階3で扱う');
+      return dish === recorded;
   }
 };
 
-/** 材料を払える料理 */
+/** 材料の一覧(品物のキーの順。2個要るものは2回並ぶ) */
+export const ingredientsOf = (data: GameData, dish: DishKey): GoodKey[] =>
+  GOOD_KEYS.flatMap((good) => Array<GoodKey>(data.dishes[dish].ingredients[good] ?? 0).fill(good));
+
+export const hasGoods = (player: PlayerState, goods: readonly GoodKey[]): boolean =>
+  goods.every((good) => player.goods[good] >= goods.filter((g) => g === good).length);
+
+/** カードを使わずに、材料を払える料理 */
 export const cookableDishes = (
   data: GameData,
   player: PlayerState,
   filter: DishFilter = { by: 'any' },
 ): DishKey[] =>
-  DISH_KEYS.filter((dish) => {
-    if (!matchesFilter(data, filter, dish)) return false;
-    const { ingredients } = data.dishes[dish];
-    for (const good in ingredients) {
-      if (player.goods[good as GoodKey] < (ingredients[good as GoodKey] ?? 0)) return false;
-    }
-    return true;
-  });
+  DISH_KEYS.filter(
+    (dish) => matchesFilter(data, filter, dish) && hasGoods(player, ingredientsOf(data, dish)),
+  );
 
-export const cookDish = (s: GameState, seat: number, dish: DishKey, at: SpaceKey): void => {
-  const { ingredients } = s.data.dishes[dish];
-  for (const good of GOOD_KEYS) changeGoods(s, seat, good, -(ingredients[good] ?? 0), 'cook');
+export const cookDish = (
+  s: GameState,
+  seat: number,
+  dish: DishKey,
+  pay: readonly GoodKey[],
+  at: SpaceKey | CardKey,
+): void => {
+  for (const good of GOOD_KEYS) {
+    changeGoods(s, seat, good, -pay.filter((g) => g === good).length, 'cook');
+  }
   playerAt(s, seat).dishes[dish] += 1;
   emit(s, { type: 'dish_cooked', seat, dish, at });
 };
